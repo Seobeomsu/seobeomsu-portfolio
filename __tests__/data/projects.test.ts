@@ -1,8 +1,27 @@
-import { projects, type Project } from '@/data/projects'
+import { projects, allProjects, type Project } from '@/data/projects'
+
+describe('임시(draft)·새 프로젝트', () => {
+  it('테스트·배포 빌드에서는 draft가 화면 목록에서 빠진다', () => {
+    expect(projects.some((p) => p.draft)).toBe(false)
+  })
+
+  it('행운토끼는 인스타그램·틱톡 링크를 단다', () => {
+    const lr = allProjects.find((p) => p.id === 'lucky-rabbit')!
+    expect(lr.links?.map((l) => l.label)).toEqual(['instagram', 'tiktok'])
+    lr.links!.forEach((l) => expect(l.url).toMatch(/^https:\/\//))
+  })
+
+  it('행운토끼 문안에 발송 규모·수신자 선정·탐지 회피·계정 아이디가 드러나지 않는다', () => {
+    const lr = allProjects.find((p) => p.id === 'lucky-rabbit')!
+    const text = [lr.title, lr.subtitle, lr.description, lr.story, lr.achievement, ...lr.stacks].join(' ')
+    expect(text).not.toMatch(/무작위|랜덤|random|우회|해시태그|lucky_rabbit_0710|BlueStacks|블루스택/i)
+    expect(text).not.toMatch(/[0-9,]+\s*(건|명)/)
+  })
+})
 
 describe('projects data', () => {
-  it('7개의 프로젝트가 있다', () => {
-    expect(projects).toHaveLength(7)
+  it('공개 프로젝트는 8개다 (주소박스·음양력은 별토끼에 합침, 행운토끼·바이엇 추가)', () => {
+    expect(projects).toHaveLength(8)
   })
 
   it('id가 중복되지 않는다', () => {

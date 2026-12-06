@@ -2,6 +2,7 @@
 import { useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { Project } from '@/data/projects'
+import { primaryLinks } from '@/components/ui/ProjectCardBody'
 
 interface Props { project: Project; onClose: () => void }
 
@@ -51,6 +52,11 @@ export default function ProjectModal({ project, onClose }: Props) {
           <span className="inline-block font-mono text-[10px] tracking-wider text-signal border border-signal/25 bg-signal/[0.06] px-2 py-0.5 rounded-sm mb-3">
             {TYPE_LABEL[project.type]}
           </span>
+          {project.draft && (
+            <span className="inline-block ml-1.5 font-mono text-[10px] tracking-wider text-amber border border-dashed border-amber/60 bg-amber/[0.08] px-2 py-0.5 rounded-sm mb-3">
+              임시 · 확인 필요
+            </span>
+          )}
           <h3 className="font-kr text-xl font-bold text-fg mb-1">{project.title}</h3>
           <p className="font-mono text-[12px] text-signal/80 mb-5">{project.subtitle}</p>
           <p className="text-[13.5px] text-fg-dim leading-relaxed mb-5">{project.description}</p>
@@ -72,23 +78,24 @@ export default function ProjectModal({ project, onClose }: Props) {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {/* liveUrl이 있으면 운영 사이트가 주 링크, github는 보조 링크 */}
-            {project.liveUrl && (
+            {/* 운영 링크(links 또는 liveUrl)가 주 링크, github는 보조 링크 */}
+            {primaryLinks(project).map((l) => (
               <a
-                href={project.liveUrl}
+                key={l.url}
+                href={l.url}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 font-mono text-[13px] text-signal border border-signal/30 px-4 py-2 rounded-sm hover:bg-signal/10 transition-colors"
               >
-                사이트 보기 ↗
+                {l.label === 'live' ? '사이트 보기' : l.label} ↗
               </a>
-            )}
+            ))}
             <a
               href={project.githubUrl}
               target="_blank"
               rel="noopener noreferrer"
               className={
-                project.liveUrl
+                primaryLinks(project).length > 0
                   ? 'inline-flex items-center gap-2 font-mono text-[13px] text-fg-dim border border-line-2 px-4 py-2 rounded-sm hover:border-signal/40 hover:text-signal transition-colors'
                   : 'inline-flex items-center gap-2 font-mono text-[13px] text-signal border border-signal/30 px-4 py-2 rounded-sm hover:bg-signal/10 transition-colors'
               }

@@ -11,11 +11,18 @@ export interface Project {
   githubUrl: string
   /** 운영 중인 서비스 주소. 있으면 카드/모달에 "live ↗" 링크가 붙는다. */
   liveUrl?: string
+  /** liveUrl 대신 이름을 붙여 보여 줄 링크들 (예: instagram, tiktok). 있으면 live 링크 자리에 나온다. */
+  links?: { label: string; url: string }[]
   type: ProjectType
   featured?: boolean
+  /**
+   * 사용자 확인 전 임시 문안. 개발 서버(next dev)나 NEXT_PUBLIC_SHOW_DRAFTS=1 빌드에서만 보이고,
+   * 배포 빌드(GitHub Actions의 next build)에서는 빠진다. 카드에 '임시' 표시가 붙는다.
+   */
+  draft?: boolean
 }
 
-export const projects: Project[] = [
+export const allProjects: Project[] = [
   {
     id: 'byeoldori',
     title: '⭐ 별도리 (Byeoldori)',
@@ -55,49 +62,38 @@ export const projects: Project[] = [
   // 출처: Seobeomsu/byeoltokki 저장소 코드와 라이브 사이트에서 확인한 사실만 기재.
   // byeoltokki, rabbit-farmer 저장소는 비공개라 githubUrl은 raildock처럼 프로필 URL로 두고,
   // 운영 사이트(liveUrl)를 주 링크로 노출한다.
+  // 주소박스·음양력 변환기는 별토끼 안의 도구라 별토끼 카드 하나로 합쳤다(사용자 지시, 2026-12-06).
+  // 증강장기만 따로 카드로 둔다.
   {
     id: 'byeoltokki',
     title: '🐰 별토끼 (byeoltokki.com)',
-    subtitle: '생활 도구 모음 + 꿀팁 블로그 + 증강장기',
+    subtitle: '생활 도구 모음 + 꿀팁 블로그',
     description:
-      '음양력 변환, 해외결제 영문주소 변환, 비밀번호/아이디 생성기, 요트 다이스 점수판, 그리고 TFT식 증강 카드 20종을 얹은 웹 장기 게임 증강장기를 한 도메인에 모은 사이트. Next.js SSG를 Cloudflare Workers에 올려 운영 중.',
+      '음양력 변환기, 주소박스(한글 주소 → 해외결제 영문주소 필드 변환), 비밀번호/아이디 생성기, 요트 다이스 점수판과 도구별 가이드 글을 한 도메인에 모은 사이트. Next.js SSG를 Cloudflare Workers에 올려 운영 중.',
     story:
-      '도구마다 사이트를 따로 두면 도메인, 배포, 검색 색인이 흩어집니다. 하나의 Next.js 앱에 도구별 라우트(/eumyang, /juso, /pw, /id, /yacht, /janggi)와 네임스페이스로 분리한 마크다운 가이드를 모아 전부 빌드타임에 프리렌더하고, @opennextjs/cloudflare로 단일 Worker에 배포했습니다. 기존 Vercel 주소(jusobox, eumyang)는 301로 통합 도메인에 연결했습니다. 증강장기는 표준 장기 엔진 위에 증강을 Rules 플래그로 접어 넣어(foldRules) 행마 생성과 AI 평가가 같은 규칙을 공유하도록 설계했습니다.',
+      '도구마다 사이트를 따로 두면 도메인, 배포, 검색 색인이 흩어집니다. 하나의 Next.js 앱에 도구별 라우트(/eumyang, /juso, /pw, /id, /yacht)와 네임스페이스로 분리한 마크다운 가이드를 모아 전부 빌드타임에 프리렌더하고, @opennextjs/cloudflare로 단일 Worker에 배포했습니다. 기존 Vercel 주소(jusobox, eumyang)는 301로 통합 도메인에 연결했습니다. 주소박스는 행안부 영문주소 API를 서버 라우트에서 키를 숨긴 채 프록시(6초 타임아웃)하고 응답을 순수 함수로 필드별 매핑합니다. 음양력 변환기는 상태를 갖는 korean-lunar-calendar를 호출마다 새 인스턴스 + 범위 검증 후 실패 시 null을 돌려주는 순수 함수 래퍼로 감쌌고(KASI 역법 기준 1391~2050년), 내용이 얇은 템플릿 페이지는 허브 페이지로 301 통합해 색인 품질을 관리했습니다.',
     achievement:
-      '488개 페이지 전부 SSG, 재검증 없이 Workers 정적 자산을 읽기 전용 캐시로 서빙(R2/KV 등 추가 리소스 없음). 증강장기는 3티어 20종 증강, 상차림 4종, 증강을 인식하는 평가 함수 기반 AI 대국 지원. 방문자/수익 수치는 TODO(확인 필요).',
-    stacks: ['Next.js 16', 'React 19', 'TypeScript', 'Tailwind CSS v4', 'Cloudflare Workers', '@opennextjs/cloudflare', 'Vitest'],
+      '488개 페이지 전부 SSG, 재검증 없이 Workers 정적 자산을 읽기 전용 캐시로 서빙(R2/KV 등 추가 리소스 없음). 주소 가이드 20편·역법 가이드 19편, 쇼핑몰 프리셋, 음력 날짜 .ics 내보내기. 방문자/수익 수치는 TODO(확인 필요).',
+    stacks: ['Next.js 16', 'React 19', 'TypeScript', 'Tailwind CSS v4', 'Cloudflare Workers', '@opennextjs/cloudflare', '행안부 주소 API', 'korean-lunar-calendar', 'Vitest'],
     githubUrl: 'https://github.com/Seobeomsu',
     liveUrl: 'https://byeoltokki.com',
     type: 'personal',
   },
   {
-    id: 'jusobox',
-    title: '📦 주소박스',
-    subtitle: '한글 주소 → 해외결제 폼 필드 매핑',
+    // 출처: 별토끼 저장소 코드(위 별토끼 항목과 같은 출처)와 라이브 사이트 제목.
+    // byeoltokki.com/janggi는 janggi.byeoltokki.com으로 연결된다(2026-12-06 확인).
+    id: 'augment-janggi',
+    title: '♟️ 증강장기',
+    subtitle: '증강 카드를 얹은 웹 장기 게임 (별토끼)',
     description:
-      '한글 주소를 해외 결제/배송 폼의 Address Line 1, Address Line 2, City, State, ZIP에 맞게 나눠 필드별로 복사하는 도구. 아마존, 알리익스프레스, 스팀, 페이팔 등 쇼핑몰 프리셋 지원. jusobox.vercel.app은 현재 byeoltokki.com/juso로 리다이렉트.',
+      '표준 장기에 TFT식 증강 카드 20종을 얹은 무료 웹 장기 게임. AI와 대국할 수 있고, 별토끼 사이트에서 운영 중.',
     story:
-      '해외 결제 폼의 영문 주소 칸에 한글 주소를 어떻게 나눠 넣을지 매번 헷갈리는 문제에서 출발했습니다. 행안부 영문주소 API를 서버 라우트에서 키를 숨긴 채 프록시(6초 타임아웃)하고, 응답을 순수 함수로 필드별 매핑했습니다. 시도 영문명으로 광역시와 도를 판별해 City/State를 채우고, 상세주소(동/호수)는 로마자로 변환합니다.',
+      '표준 장기 엔진 위에 증강을 Rules 플래그로 접어 넣는 구조(foldRules)로 설계해, 행마 생성과 AI 평가가 같은 규칙을 공유하도록 했습니다.',
     achievement:
-      '필드별 원클릭 복사, 쇼핑몰 프리셋, 주소 관련 가이드 글 20편. 프리셋 URL(/juso/amazon 등)은 해당 가이드로 301 통합. 이용자 수치는 TODO(확인 필요).',
-    stacks: ['Next.js Route Handler', 'TypeScript', '행안부 주소(juso) API'],
+      '3티어 20종 증강, 상차림 4종, 증강을 인식하는 평가 함수 기반 AI 대국 지원. 이용자 수치는 TODO(확인 필요).',
+    stacks: ['Next.js 16', 'React 19', 'TypeScript', 'Cloudflare Workers', 'Vitest'],
     githubUrl: 'https://github.com/Seobeomsu',
-    liveUrl: 'https://byeoltokki.com/juso',
-    type: 'personal',
-  },
-  {
-    id: 'eumyang',
-    title: '🌙 음양력 변환기',
-    subtitle: '음력 ↔ 양력 변환, 명절/간지/띠 계산',
-    description:
-      '음력과 양력을 즉시 변환하고 오늘의 음력, 음력 생일의 향후 양력 날짜, 제삿날, 간지와 띠를 계산하는 도구. 한국천문연구원(KASI) 역법 기준 1391~2050년 지원. eumyang.vercel.app은 현재 byeoltokki.com/eumyang으로 리다이렉트.',
-    story:
-      '사용한 korean-lunar-calendar 라이브러리는 인스턴스가 상태를 갖고, 지원 범위 밖 날짜 처리가 호출자 책임입니다. 호출마다 새 인스턴스를 만들고 범위를 검증해 실패 시 null을 돌려주는 순수 함수 래퍼로 감쌌습니다. 명절 연도별 페이지와 음력 일별 페이지처럼 내용이 얇은 템플릿 페이지는 허브 페이지로 301 통합해 색인 품질을 관리했습니다.',
-    achievement:
-      '변환 결과를 연례 종일 일정 .ics로 내보내기 지원, 역법 관련 가이드 글 19편. 이용자 수치는 TODO(확인 필요).',
-    stacks: ['Next.js', 'TypeScript', 'korean-lunar-calendar', 'Vitest'],
-    githubUrl: 'https://github.com/Seobeomsu',
-    liveUrl: 'https://byeoltokki.com/eumyang',
+    liveUrl: 'https://janggi.byeoltokki.com',
     type: 'personal',
   },
   {
@@ -113,4 +109,51 @@ export const projects: Project[] = [
     githubUrl: 'https://github.com/Seobeomsu',
     type: 'personal',
   },
+
+  // ── 임시(draft) — 사용자 확인 전 ───────────────────────────────
+  // 행운토끼: 출처는 비공개 저장소 Seobeomsu/lucky-rabbit-campaign(게시)과 instagram-auto-send의
+  // lucky-daily 브랜치(engine/lucky_daily.py, docs/lucky-daily-safety.md, 테스트)에서 확인한 사실.
+  // 사용자 결정(2026-12-06): DM 자동화는 기능·안전 설계 수준으로 적는다.
+  // 쓰지 않는 것: 발송 규모(건수), 받는 사람을 고르는 기준, 탐지 회피로 읽힐 수 있는 동작, 계정 운영 세부.
+  {
+    id: 'lucky-rabbit',
+    title: '🍀 행운토끼 (Lucky Rabbit)',
+    subtitle: '인스타그램 DM 자동화 + 토끼 크리에이터 소개 캠페인 운영',
+    description:
+      '회차마다 토끼 크리에이터 한 명을 "오늘의 행운토끼"로 소개하는 SNS 캠페인. 사진 선정 → 검증 → 게시 흐름과, 공식 API로는 할 수 없는 소개 안내 DM 발송을 안드로이드 앱 화면 자동화로 만들어 운영 중.',
+    story:
+      '게시 쪽은 사람이 매번 사진을 고르고 확인하면 중복 사진, 토끼가 아닌 동물 사진, 캡션 형식 실수가 반복돼, 게시 전 검증을 5단계로 나누고 중복·유사 사진을 이미지 해시(aHash/dHash)로 걸러 낸 뒤 Instagram Graph API로 예약 게시합니다. DM은 공식 API가 계정이 먼저 대화를 시작하는 것을 허용하지 않아, 안드로이드 에뮬레이터 속 인스타그램 앱을 ADB·uiautomator2로 조작하는 화면 자동화로 만들었습니다. 목표는 "지켜보지 않아도 잘못 보내지 않는 것"입니다. 발송 기록에 더해 대화창에 이전 메시지가 하나라도 있으면 건너뛰어 기록이 사라져도 두 번 보내지 않고, 입력된 문구가 맞을 때만 전송한 뒤 화면을 다시 읽어 전송을 확인하며, 확인되지 않은 건은 성공으로 치지 않습니다. 하루 상한은 발송 기록으로 계산해 다시 실행해도 넘지 않습니다. 실제 발송은 승인된 커밋·변경 없는 작업 트리에서만 돌고(모의 실행 모드 별도), GPU 과열·속도 제한·감시 기록 끊김, 연속 실패, 차단 안내가 보이면 스스로 멈추고 멈춤 표시를 남겨 사람이 확인하기 전에는 다시 돌지 않습니다.',
+    achievement:
+      '게시: 5단계 검증 + 이미지 해시 중복 사진 차단. DM 자동화: 중복 발송 방지, 전송 뒤 화면 재확인, 이상 징후 시 자동 중단을 갖춘 안전장치 중심 설계, 발송 경로 테스트 57개.',
+    stacks: ['Python', 'ADB', 'uiautomator2', 'Android 에뮬레이터', 'Instagram Graph API', 'Notion API', 'Oracle Cloud Object Storage', 'PowerShell'],
+    githubUrl: 'https://github.com/Seobeomsu',
+    links: [
+      { label: 'instagram', url: 'https://www.instagram.com/lucky_rabbit_0710/' },
+      { label: 'tiktok', url: 'https://www.tiktok.com/@lucky_rabbit_0710' },
+    ],
+    type: 'personal',
+  },
+  // 바이엇: 사용자 지시(2026-12-06) "기본적인 바이엇의 내용만". 출처는 공식 사이트 byaht.com의 소개 문구와
+  // 공개 기사(wowtale.net 2025-05-24). 사용자가 맡은 업무·성과는 받지 않았으므로 쓰지 않는다.
+  {
+    id: 'byaht',
+    title: '💼 바이엇 (BYAHT)',
+    subtitle: '인플루언서 마케팅 자동화 스타트업 · 글로우비(Glow.B)',
+    description:
+      '인플루언서 마케팅 대행사를 위한 AI 캠페인 운영 플랫폼 글로우비(Glow.B)를 만드는 스타트업(2023년 설립, 서울).',
+    story:
+      '글로우비는 크리에이터 모집과 협업 제안부터 콘텐츠 검수, 클라이언트 보고까지 캠페인 운영 과정을 자동화하고, 대행사 로고를 단 화이트라벨 고객 포털로 캠페인을 운영하게 해 주는 서비스입니다.',
+    achievement: '회사·서비스 소개만 기재. 맡은 업무와 성과는 공개 범위를 정한 뒤 추가.',
+    stacks: [],
+    githubUrl: 'https://github.com/Seobeomsu',
+    liveUrl: 'https://www.byaht.com',
+    type: 'team',
+  },
 ]
+
+/** 임시 문안을 보일지: 개발 서버, 또는 미리보기 빌드에서 NEXT_PUBLIC_SHOW_DRAFTS=1일 때만 */
+export const SHOW_DRAFTS =
+  process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_SHOW_DRAFTS === '1'
+
+/** 화면에 내보내는 프로젝트 목록. 배포 빌드에서는 draft가 빠진다. */
+export const projects: Project[] = SHOW_DRAFTS ? allProjects : allProjects.filter((p) => !p.draft)
