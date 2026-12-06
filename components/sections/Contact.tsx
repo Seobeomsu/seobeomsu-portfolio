@@ -2,26 +2,28 @@
 import { useRef } from 'react'
 import { motion, useInView } from 'framer-motion'
 import SectionHeader from '@/components/ui/SectionHeader'
+import { useContent } from '@/lib/locale'
 
-const LINKS = [
+const linksFor = (resumeLabel: string) => [
   { label: 'beom710@gmail.com', cmd: 'mail', href: 'mailto:beom710@gmail.com' },
   { label: 'github.com/Seobeomsu', cmd: 'git', href: 'https://github.com/Seobeomsu', external: true },
-  { label: '이력서 PDF', cmd: 'resume', href: '/resume.pdf', download: true },
+  { label: resumeLabel, cmd: 'resume', href: '/resume.pdf', download: true },
 ]
 
 export default function Contact() {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-100px' })
+  const { ui } = useContent()
 
   return (
     <section id="contact" ref={ref} className="relative py-28 px-6 sm:px-10 lg:px-20 bg-ink border-t border-line">
       <div className="max-w-3xl mx-auto text-center">
         <SectionHeader index="05" en="CONTACT" center>
-          함께 <span className="text-signal">일해요</span>
+          {ui.contact.heading}
         </SectionHeader>
 
         <p className="text-fg-dim text-[15px] mb-10">
-          새로운 기회와 도전에 언제나 열려있습니다.
+          {ui.contact.intro}
         </p>
 
         <motion.div
@@ -30,7 +32,7 @@ export default function Contact() {
           transition={{ duration: 0.5 }}
           className="mx-auto max-w-lg divide-y divide-line-2 border border-line-2 rounded-md overflow-hidden bg-ink-2 text-left"
         >
-          {LINKS.map(({ label, cmd, href, external, download }) => (
+          {linksFor(ui.contact.resumeLabel).map(({ label, cmd, href, external, download }) => (
             <a
               key={label}
               href={href}

@@ -11,6 +11,8 @@ jest.mock('../../lib/htmlInCanvas', () => {
 
 import Projects from '@/components/sections/Projects'
 import { projects } from '@/data/projects'
+import { projectsEn } from '@/data/en/projects'
+import { LocaleProvider } from '@/lib/locale'
 
 beforeAll(() => {
   class IO {
@@ -45,6 +47,19 @@ describe('3D가 실패하면 2D로', () => {
     projects.forEach((p) => expect(screen.getByText(p.title)).toBeInTheDocument())
     // 실패 뒤에는 3D로 돌아가는 버튼을 숨긴다
     expect(screen.queryByRole('button', { name: '3D 회랑' })).toBeNull()
+  })
+})
+
+describe('영어 페이지(/en/)에서도 3D가 실패하면 2D로', () => {
+  it('WebGL2를 못 열면 영어 카드가 2D 그리드로 보인다', async () => {
+    const { container } = render(
+      <LocaleProvider locale="en">
+        <Projects />
+      </LocaleProvider>,
+    )
+    await waitFor(() => expect(container.querySelector('canvas')).toBeNull())
+    projectsEn.forEach((p) => expect(screen.getByText(p.title)).toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: '3D gallery' })).toBeNull()
   })
 })
 

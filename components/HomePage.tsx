@@ -6,10 +6,14 @@ import Skills from '@/components/sections/Skills'
 import Projects from '@/components/sections/Projects'
 import Experience from '@/components/sections/Experience'
 import Contact from '@/components/sections/Contact'
+import { CONTENT, type Locale } from '@/lib/content'
+import { LocaleProvider } from '@/lib/locale'
 
-export default function Home() {
+/** 한 페이지 포트폴리오. 한국어(/)와 영어(/en/)가 같은 구성 요소를 쓰고 문구·데이터만 바뀐다. */
+export default function HomePage({ locale }: { locale: Locale }) {
+  const { ui } = CONTENT[locale]
   return (
-    <>
+    <LocaleProvider locale={locale}>
       <Nav />
       <main>
         <Suspense fallback={null}>
@@ -22,12 +26,12 @@ export default function Home() {
         <Contact />
       </main>
       <footer className="border-t border-line-2 bg-ink px-6 sm:px-10 lg:px-20 py-7 flex flex-col sm:flex-row gap-2 justify-between items-center font-mono text-[11px] text-muted">
-        <span>© 2026 <span className="text-fg-dim">서범수</span> · all systems operational</span>
+        <span>© 2026 <span className="text-fg-dim">{ui.ownerName}</span> · all systems operational</span>
         <span className="flex items-center gap-2">
           <span className="w-1.5 h-1.5 bg-signal/70 rounded-full" />
           built with Next.js · deployed on GitHub Pages
         </span>
       </footer>
-    </>
+    </LocaleProvider>
   )
 }

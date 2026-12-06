@@ -1,11 +1,6 @@
 'use client'
 import type { Project } from '@/data/projects'
-
-export const TYPE_LABEL: Record<string, string> = {
-  graduation: '졸업작품 · 팀',
-  team: '팀 프로젝트',
-  personal: '개인 프로젝트',
-}
+import { useContent } from '@/lib/locale'
 
 /** 카드 바깥 틀(테두리·배경) — 2D 그리드와 3D 회랑이 같은 모양을 쓴다 */
 export function cardFrameClass(project: Project, opaque = false) {
@@ -35,6 +30,7 @@ interface Props {
 /** 프로젝트 카드 안쪽 내용. 클릭 처리(상세 열기)는 바깥 틀이 맡는다. */
 export default function ProjectCardBody({ project, index, compact, tabbable = true }: Props) {
   const tabIndex = tabbable ? undefined : -1
+  const t = useContent().ui.card
   return (
     <>
       {/* 인덱스 마커 */}
@@ -44,11 +40,11 @@ export default function ProjectCardBody({ project, index, compact, tabbable = tr
 
       <div className="flex flex-wrap items-center gap-1.5 mb-3">
         <span className="font-mono text-[10px] tracking-wider text-signal border border-signal/25 bg-signal/[0.06] px-2 py-0.5 rounded-sm w-fit">
-          {TYPE_LABEL[project.type]}
+          {t.typeLabel[project.type]}
         </span>
         {project.draft && (
           <span className="font-mono text-[10px] tracking-wider text-amber border border-dashed border-amber/60 bg-amber/[0.08] px-2 py-0.5 rounded-sm w-fit">
-            임시 · 확인 필요
+            {t.draftBadge}
           </span>
         )}
       </div>
@@ -88,7 +84,7 @@ export default function ProjectCardBody({ project, index, compact, tabbable = tr
             target="_blank"
             rel="noopener noreferrer"
             tabIndex={tabIndex}
-            aria-label={`${project.title} ${l.label} (새 창)`}
+            aria-label={`${project.title} ${l.label} ${t.newWindow}`}
             onClick={(e) => e.stopPropagation()}
             className="text-signal border border-signal/30 px-3 py-1.5 rounded-sm hover:bg-signal/10 focus-visible:bg-signal/10 transition-colors"
           >
@@ -102,7 +98,7 @@ export default function ProjectCardBody({ project, index, compact, tabbable = tr
             target="_blank"
             rel="noopener noreferrer"
             tabIndex={tabIndex}
-            aria-label={`${project.title} github (새 창)`}
+            aria-label={`${project.title} github ${t.newWindow}`}
             onClick={(e) => e.stopPropagation()}
             className={
               primaryLinks(project).length > 0
@@ -117,10 +113,10 @@ export default function ProjectCardBody({ project, index, compact, tabbable = tr
           type="button"
           data-role="detail"
           tabIndex={tabIndex}
-          aria-label={`${project.title} 상세 보기`}
+          aria-label={t.detailLabel(project.title)}
           className="text-fg-dim border border-line-2 px-3 py-1.5 rounded-sm hover:border-signal/40 hover:text-signal focus-visible:text-signal transition-colors"
         >
-          상세 <span aria-hidden>→</span>
+          {t.detail} <span aria-hidden>→</span>
         </button>
       </div>
     </>
