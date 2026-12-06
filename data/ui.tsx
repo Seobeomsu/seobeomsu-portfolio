@@ -173,7 +173,7 @@ export const uiKo: UiStrings = {
         함께 <span className="text-signal">일해요</span>
       </>
     ),
-    intro: '새로운 기회와 도전에 언제나 열려있습니다.',
+    intro: '새로운 기회와 도전에 언제나 열려 있습니다.',
     resumeLabel: '이력서 PDF',
   },
 }

@@ -28,12 +28,12 @@ function decode(html: string) {
     .replace(/&gt;/g, '>')
 }
 
-const pages: { name: string; file: string; lang: string; shown: Project[]; all: Project[]; other: Project[] }[] = [
-  { name: 'out/index.html', file: indexHtml, lang: 'ko', shown: projects, all: allProjects, other: projectsEn },
-  { name: 'out/en/index.html', file: enIndexHtml, lang: 'en', shown: projectsEn, all: allProjectsEn, other: projects },
+const pages: { name: string; file: string; lang: string; h1: string; shown: Project[]; all: Project[]; other: Project[] }[] = [
+  { name: 'out/index.html', file: indexHtml, lang: 'ko', h1: '문제를 정의하고', shown: projects, all: allProjects, other: projectsEn },
+  { name: 'out/en/index.html', file: enIndexHtml, lang: 'en', h1: 'I define problems', shown: projectsEn, all: allProjectsEn, other: projects },
 ]
 
-d.each(pages)('정적 내보내기 ($name)', ({ file, lang, shown, all, other }) => {
+d.each(pages)('정적 내보내기 ($name)', ({ file, lang, h1, shown, all, other }) => {
   const html = hasBuild && fs.existsSync(file) ? decode(fs.readFileSync(file, 'utf8')) : ''
 
   it('파일이 있다', () => {
@@ -60,6 +60,11 @@ d.each(pages)('정적 내보내기 ($name)', ({ file, lang, shown, all, other })
     for (const p of all.filter((x) => x.draft)) expect(html).not.toContain(p.title)
   })
 
+  it('첫 화면 제목(h1)이 정적 HTML에 있다 (JS 없이도·검색엔진에도 보임)', () => {
+    expect(html).toMatch(/<h1[\s>]/)
+    expect(html).toContain(h1)
+  })
+
   it('GitHub Pages 하위 경로(basePath)로 자산을 불러온다', () => {
     expect(html).toContain('/seobeomsu-portfolio/_next/')
   })
@@ -73,5 +78,14 @@ d.each(pages)('정적 내보내기 ($name)', ({ file, lang, shown, all, other })
   it('언어 전환 링크가 basePath를 포함한다', () => {
     expect(html).toMatch(/<a[^>]*href="\/seobeomsu-portfolio\/"[^>]*>KO<\/a>/)
     expect(html).toMatch(/<a[^>]*href="\/seobeomsu-portfolio\/en\/"[^>]*>EN<\/a>/)
+  })
+})
+
+d('404 (out/404.html, app/global-not-found.tsx)', () => {
+  it('언어별 root layout과 별개로 스타일·lang이 있는 404가 나온다', () => {
+    const html = decode(fs.readFileSync(path.join(process.cwd(), 'out', '404.html'), 'utf8'))
+    expect(html).toMatch(/<html[^>]*\slang="ko"/)
+    expect(html).toContain('/seobeomsu-portfolio/_next/')
+    expect(html).toMatch(/<a[^>]*href="\/seobeomsu-portfolio\/en\/"/)
   })
 })

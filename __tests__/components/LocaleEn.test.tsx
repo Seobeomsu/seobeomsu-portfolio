@@ -11,7 +11,6 @@ import { LocaleProvider } from '@/lib/locale'
 import { projectsEn } from '@/data/en/projects'
 import { projects } from '@/data/projects'
 
-jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
 jest.mock('@vercel/analytics', () => ({ track: jest.fn() }))
 
 const HANGUL = /[ㄱ-힝]/

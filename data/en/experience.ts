@@ -8,7 +8,7 @@ import type { ExperienceItem } from '@/data/experience'
 export const experiencesEn: ExperienceItem[] = [
   {
     period: '2025.10 — 2026.04',
-    title: 'KT AIVLE School, Cohort 6',
+    title: 'KT AIVLE School, Cohort 8',
     organization: 'KT · AI Developer Program',
     description: 'Intensive training in AI, backend and cloud. Completed 5 mini projects.',
     category: 'education',
