@@ -51,6 +51,11 @@ export default function ProjectModal({ project, onClose }: Props) {
           <span className="inline-block font-mono text-[10px] tracking-wider text-signal border border-signal/25 bg-signal/[0.06] px-2 py-0.5 rounded-sm mb-3">
             {TYPE_LABEL[project.type]}
           </span>
+          {project.draft && (
+            <span className="inline-block ml-1.5 font-mono text-[10px] tracking-wider text-amber border border-dashed border-amber/60 bg-amber/[0.08] px-2 py-0.5 rounded-sm mb-3">
+              임시 · 확인 필요
+            </span>
+          )}
           <h3 className="font-kr text-xl font-bold text-fg mb-1">{project.title}</h3>
           <p className="font-mono text-[12px] text-signal/80 mb-5">{project.subtitle}</p>
           <p className="text-[13.5px] text-fg-dim leading-relaxed mb-5">{project.description}</p>

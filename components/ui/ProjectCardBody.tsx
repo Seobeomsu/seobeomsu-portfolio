@@ -1,0 +1,109 @@
+'use client'
+import type { Project } from '@/data/projects'
+
+export const TYPE_LABEL: Record<string, string> = {
+  graduation: '졸업작품 · 팀',
+  team: '팀 프로젝트',
+  personal: '개인 프로젝트',
+}
+
+/** 카드 바깥 틀(테두리·배경) — 2D 그리드와 3D 회랑이 같은 모양을 쓴다 */
+export function cardFrameClass(project: Project, opaque = false) {
+  if (project.draft) return 'bg-ink-2 border-amber/50 border-dashed hover:border-amber/80'
+  // 3D 회랑에서는 뒤의 바닥 격자가 비치지 않게 같은 색을 불투명하게 쓴다 (ink-2 위 signal 4%)
+  if (project.featured) {
+    return `${opaque ? 'bg-[#0e1920]' : 'bg-signal/[0.04]'} border-signal/30 hover:border-signal/60`
+  }
+  return 'bg-ink-2 border-line-2 hover:border-signal/40'
+}
+
+interface Props {
+  project: Project
+  index: number
+  /** 3D 회랑: 카드 높이가 고정이라 긴 글은 줄여 보이고, 전체는 상세 창에서 본다 */
+  compact?: boolean
+}
+
+/** 프로젝트 카드 안쪽 내용. 클릭 처리(상세 열기)는 바깥 틀이 맡는다. */
+export default function ProjectCardBody({ project, index, compact }: Props) {
+  return (
+    <>
+      {/* 인덱스 마커 */}
+      <span className="absolute top-4 right-4 font-mono text-[10px] text-muted">
+        {String(index + 1).padStart(2, '0')}
+      </span>
+
+      <div className="flex flex-wrap items-center gap-1.5 mb-3">
+        <span className="font-mono text-[10px] tracking-wider text-signal border border-signal/25 bg-signal/[0.06] px-2 py-0.5 rounded-sm w-fit">
+          {TYPE_LABEL[project.type]}
+        </span>
+        {project.draft && (
+          <span className="font-mono text-[10px] tracking-wider text-amber border border-dashed border-amber/60 bg-amber/[0.08] px-2 py-0.5 rounded-sm w-fit">
+            임시 · 확인 필요
+          </span>
+        )}
+      </div>
+      <h3 className="font-kr text-[17px] font-bold text-fg mb-2">{project.title}</h3>
+      <p
+        className={`text-[13px] text-muted leading-relaxed mb-4 flex-1 ${compact ? 'line-clamp-4' : ''}`}
+      >
+        {project.description}
+      </p>
+
+      <div className="border-l-2 border-amber/60 bg-amber/[0.05] rounded-r-sm px-3 py-2 mb-4">
+        <p className="font-mono text-[9px] tracking-widest text-amber mb-1">▲ RESULT</p>
+        <p className={`text-[11.5px] text-amber/90 leading-relaxed ${compact ? 'line-clamp-3' : ''}`}>
+          {project.achievement}
+        </p>
+      </div>
+
+      {project.stacks.length > 0 && (
+        <div className={`flex flex-wrap gap-1 mb-4 ${compact ? 'max-h-[44px] overflow-hidden' : ''}`}>
+          {project.stacks.map((s) => (
+            <span
+              key={s}
+              className="text-[10px] font-mono bg-ink border border-line-2 text-fg-dim px-1.5 py-0.5 rounded-sm"
+            >
+              {s}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div className="flex gap-2 font-mono text-[11px]">
+        {/* liveUrl이 있으면 운영 사이트가 주 링크, github는 보조 링크 */}
+        {project.liveUrl && (
+          <a
+            href={project.liveUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="text-signal border border-signal/30 px-3 py-1.5 rounded-sm hover:bg-signal/10 focus-visible:bg-signal/10 transition-colors"
+          >
+            live ↗
+          </a>
+        )}
+        <a
+          href={project.githubUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          className={
+            project.liveUrl
+              ? 'text-fg-dim border border-line-2 px-3 py-1.5 rounded-sm hover:border-signal/40 hover:text-signal focus-visible:text-signal transition-colors'
+              : 'text-signal border border-signal/30 px-3 py-1.5 rounded-sm hover:bg-signal/10 focus-visible:bg-signal/10 transition-colors'
+          }
+        >
+          github ↗
+        </a>
+        <button
+          type="button"
+          data-role="detail"
+          className="text-fg-dim border border-line-2 px-3 py-1.5 rounded-sm hover:border-signal/40 hover:text-signal focus-visible:text-signal transition-colors"
+        >
+          상세 →
+        </button>
+      </div>
+    </>
+  )
+}

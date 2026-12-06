@@ -13,9 +13,14 @@ export interface Project {
   liveUrl?: string
   type: ProjectType
   featured?: boolean
+  /**
+   * 사용자 확인 전 임시 문안. 개발 서버(next dev)나 NEXT_PUBLIC_SHOW_DRAFTS=1 빌드에서만 보이고,
+   * 배포 빌드(GitHub Actions의 next build)에서는 빠진다. 카드에 '임시' 표시가 붙는다.
+   */
+  draft?: boolean
 }
 
-export const projects: Project[] = [
+export const allProjects: Project[] = [
   {
     id: 'byeoldori',
     title: '⭐ 별도리 (Byeoldori)',
@@ -113,4 +118,43 @@ export const projects: Project[] = [
     githubUrl: 'https://github.com/Seobeomsu',
     type: 'personal',
   },
+
+  // ── 임시(draft) — 사용자 확인 전 ───────────────────────────────
+  // 행운토끼: 출처는 비공개 저장소 Seobeomsu/lucky-rabbit-campaign README와 ops/ 코드.
+  // 공개 범위가 정해지기 전이라 메시지 발송 방식·수치·계정 정보는 쓰지 않는다.
+  {
+    id: 'lucky-rabbit',
+    title: '🍀 행운토끼 (Lucky Rabbit)',
+    subtitle: '인스타그램 토끼 크리에이터 소개 캠페인 운영',
+    description:
+      '회차마다 토끼 크리에이터 한 명을 "오늘의 행운토끼"로 소개하는 인스타그램 캠페인. 사진 선정 → 검증 → 게시로 이어지는 운영 흐름을 도구로 만들어 운영 중.',
+    story:
+      '사람이 매번 사진을 고르고 확인하면 중복 사진, 토끼가 아닌 동물 사진, 캡션 형식 실수가 반복됐습니다. 게시 전 검증을 자동 검사 → 시각 검토 → 게시 대기열 저장 → 저장값 재확인 → 전날 최종 확인의 5단계로 나누고, 중복·유사 사진은 이미지 해시(aHash/dHash)로 걸러 냈습니다. 게시는 Instagram Graph API 공식 경로로 예약 실행합니다.',
+    achievement:
+      '모든 게시물에 사진 출처 표기, 요청 시 삭제 원칙. 공개할 운영 수치는 TODO(확인 필요).',
+    stacks: ['Python 3.12', 'Instagram Graph API', 'Notion API', 'Oracle Cloud Object Storage', 'Claude Code'],
+    githubUrl: 'https://github.com/Seobeomsu',
+    type: 'personal',
+    draft: true,
+  },
+  // 바이엇: 내용을 아직 받지 못했다. 지어내지 않고 자리만 둔다.
+  {
+    id: 'byaht',
+    title: '⛵ 바이엇 (Byaht)',
+    subtitle: 'TODO(확인 필요): 맡은 일',
+    description: 'TODO(확인 필요): 바이엇에서 한 일과 공개해도 되는 범위를 사용자에게 받은 뒤 기재.',
+    story: 'TODO(확인 필요)',
+    achievement: 'TODO(확인 필요)',
+    stacks: [],
+    githubUrl: 'https://github.com/Seobeomsu',
+    type: 'team',
+    draft: true,
+  },
 ]
+
+/** 임시 문안을 보일지: 개발 서버, 또는 미리보기 빌드에서 NEXT_PUBLIC_SHOW_DRAFTS=1일 때만 */
+export const SHOW_DRAFTS =
+  process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_SHOW_DRAFTS === '1'
+
+/** 화면에 내보내는 프로젝트 목록. 배포 빌드에서는 draft가 빠진다. */
+export const projects: Project[] = SHOW_DRAFTS ? allProjects : allProjects.filter((p) => !p.draft)

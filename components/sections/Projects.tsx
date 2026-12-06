@@ -1,14 +1,43 @@
 'use client'
-import { useState, useRef } from 'react'
+import { useState, useRef, useCallback, useSyncExternalStore } from 'react'
 import { motion, useInView } from 'framer-motion'
 import { projects, type Project } from '@/data/projects'
 import ProjectModal from '@/components/ui/ProjectModal'
 import SectionHeader from '@/components/ui/SectionHeader'
+import ProjectCardBody, { cardFrameClass } from '@/components/ui/ProjectCardBody'
+import ProjectsGallery3D from '@/components/sections/ProjectsGallery3D'
+import {
+  prefersReducedMotion,
+  readViewPreference,
+  supportsHtmlInCanvas,
+  writeViewPreference,
+} from '@/lib/htmlInCanvas'
 
-const TYPE_LABEL: Record<string, string> = {
-  graduation: '졸업작품 · 팀',
-  team: '팀 프로젝트',
-  personal: '개인 프로젝트',
+type View = '2d' | '3d'
+
+const REDUCE_Q = '(prefers-reduced-motion: reduce)'
+const WIDE_Q = '(min-width: 768px)'
+const noopSubscribe = () => () => {}
+const serverFalse = () => false
+/** ?no3d 를 붙이면 지원하지 않는 브라우저와 똑같이 2D만 보인다(확인용) */
+const canUse3dHere = () =>
+  !new URLSearchParams(window.location.search).has('no3d') && supportsHtmlInCanvas()
+const serverNull = () => null
+const hasMatchMedia = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+const isWide = () => hasMatchMedia() && window.matchMedia(WIDE_Q).matches
+const mediaSubscribers = new Map<string, (cb: () => void) => () => void>()
+function subscribeMedia(query: string) {
+  let sub = mediaSubscribers.get(query)
+  if (!sub) {
+    sub = (cb: () => void) => {
+      if (!hasMatchMedia()) return () => {}
+      const mq = window.matchMedia(query)
+      mq.addEventListener('change', cb)
+      return () => mq.removeEventListener('change', cb)
+    }
+    mediaSubscribers.set(query, sub)
+  }
+  return sub
 }
 
 export default function Projects() {
@@ -16,82 +45,93 @@ export default function Projects() {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-100px' })
 
+  // 처음(정적 HTML·서버 스냅샷)은 언제나 2D 그리드. 브라우저가 HTML-in-Canvas를 지원할 때만 3D로 바꾼다.
+  const canUse3d = useSyncExternalStore(noopSubscribe, canUse3dHere, serverFalse)
+  const reducedMotion = useSyncExternalStore(subscribeMedia(REDUCE_Q), prefersReducedMotion, serverFalse)
+  const wide = useSyncExternalStore(subscribeMedia(WIDE_Q), isWide, serverFalse)
+  const storedView = useSyncExternalStore(noopSubscribe, readViewPreference, serverNull)
+  const [chosen, setChosen] = useState<View | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  const supported = canUse3d && !failed
+  // 이번에 고른 보기 > 저장해 둔 보기 > 움직임 줄이기·좁은 화면이면 2D > 기본 3D
+  const view: View = chosen ?? storedView ?? (reducedMotion || !wide ? '2d' : '3d')
+
+  const choose = (v: View) => {
+    setChosen(v)
+    writeViewPreference(v)
+  }
+
+  const onFail = useCallback((reason: string) => {
+    console.warn('[projects-3d] 3D 회랑을 끄고 2D로 보여 줍니다:', reason)
+    setFailed(true)
+  }, [])
+
+  const show3d = supported && view === '3d'
+
   return (
     <>
-      <section id="projects" ref={ref} className="relative py-24 px-6 sm:px-10 lg:px-20 bg-ink border-t border-line">
+      <section
+        id="projects"
+        ref={ref}
+        className="relative py-24 px-6 sm:px-10 lg:px-20 bg-ink border-t border-line"
+      >
         <div className="max-w-6xl mx-auto">
           <SectionHeader index="03" en="PROJECTS" right={`${projects.length} entries`}>
             주요 <span className="text-signal">프로젝트</span>
           </SectionHeader>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {projects.map((project, i) => (
-              <motion.div
-                key={project.id}
-                initial={{ opacity: 0, y: 22 }}
-                animate={inView ? { opacity: 1, y: 0 } : {}}
-                transition={{ duration: 0.5, delay: i * 0.1 }}
-                onClick={() => setSelected(project)}
-                className={`group relative cursor-pointer rounded-md p-5 border flex flex-col transition-colors ${
-                  project.featured
-                    ? 'bg-signal/[0.04] border-signal/30 hover:border-signal/60'
-                    : 'bg-ink-2 border-line-2 hover:border-signal/40'
-                }`}
-              >
-                {/* 인덱스 마커 */}
-                <span className="absolute top-4 right-4 font-mono text-[10px] text-muted">0{i + 1}</span>
-
-                <span className="font-mono text-[10px] tracking-wider text-signal border border-signal/25 bg-signal/[0.06] px-2 py-0.5 rounded-sm w-fit mb-3">
-                  {TYPE_LABEL[project.type]}
-                </span>
-                <h3 className="font-kr text-[17px] font-bold text-fg mb-2">{project.title}</h3>
-                <p className="text-[13px] text-muted leading-relaxed mb-4 flex-1">{project.description}</p>
-
-                <div className="border-l-2 border-amber/60 bg-amber/[0.05] rounded-r-sm px-3 py-2 mb-4">
-                  <p className="font-mono text-[9px] tracking-widest text-amber mb-1">▲ RESULT</p>
-                  <p className="text-[11.5px] text-amber/90 leading-relaxed">{project.achievement}</p>
-                </div>
-
-                <div className="flex flex-wrap gap-1 mb-4">
-                  {project.stacks.map((s) => (
-                    <span key={s} className="text-[10px] font-mono bg-ink border border-line-2 text-fg-dim px-1.5 py-0.5 rounded-sm">{s}</span>
-                  ))}
-                </div>
-
-                <div className="flex gap-2 font-mono text-[11px]">
-                  {/* liveUrl이 있으면 운영 사이트가 주 링크, github는 보조 링크 */}
-                  {project.liveUrl && (
-                    <a
-                      href={project.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="text-signal border border-signal/30 px-3 py-1.5 rounded-sm hover:bg-signal/10 transition-colors"
-                    >
-                      live ↗
-                    </a>
-                  )}
-                  <a
-                    href={project.githubUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className={
-                      project.liveUrl
-                        ? 'text-fg-dim border border-line-2 px-3 py-1.5 rounded-sm hover:border-signal/40 hover:text-signal transition-colors'
-                        : 'text-signal border border-signal/30 px-3 py-1.5 rounded-sm hover:bg-signal/10 transition-colors'
-                    }
+          {supported && (
+            <div className="-mt-6 mb-6 flex items-center justify-between gap-3 font-mono text-[11px]">
+              <span className="text-muted hidden sm:inline">
+                {show3d ? '드래그하거나 ← → 키로 넘겨 보세요 · 카드를 누르면 상세' : '모든 프로젝트를 한눈에'}
+              </span>
+              <div role="group" aria-label="보기 방식" className="flex border border-line-2 rounded-sm overflow-hidden ml-auto">
+                {(['3d', '2d'] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={view === v}
+                    onClick={() => choose(v)}
+                    className={`px-3 py-1 transition-colors ${
+                      view === v ? 'bg-signal/15 text-signal' : 'text-fg-dim hover:text-signal'
+                    }`}
                   >
-                    github ↗
-                  </a>
-                  <button className="text-fg-dim border border-line-2 px-3 py-1.5 rounded-sm hover:border-signal/40 hover:text-signal transition-colors">
-                    상세 →
+                    {v === '3d' ? '3D 회랑' : '목록'}
                   </button>
-                </div>
-              </motion.div>
-            ))}
-          </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
+
+        {show3d ? (
+          <div className="-mx-6 sm:-mx-10 lg:-mx-20">
+            <ProjectsGallery3D
+              projects={projects}
+              onOpen={setSelected}
+              onFail={onFail}
+              reducedMotion={reducedMotion}
+            />
+          </div>
+        ) : (
+          <div className="max-w-6xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {projects.map((project, i) => (
+                <motion.div
+                  key={project.id}
+                  initial={{ opacity: 0, y: 22 }}
+                  animate={inView ? { opacity: 1, y: 0 } : {}}
+                  transition={{ duration: 0.5, delay: i * 0.1 }}
+                  onClick={() => setSelected(project)}
+                  className={`group relative cursor-pointer rounded-md p-5 border flex flex-col transition-colors ${cardFrameClass(project)}`}
+                >
+                  <ProjectCardBody project={project} index={i} />
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
       {selected && <ProjectModal project={selected} onClose={() => setSelected(null)} />}
     </>

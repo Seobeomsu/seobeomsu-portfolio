@@ -1,4 +1,21 @@
-import { projects, type Project } from '@/data/projects'
+import { projects, allProjects, type Project } from '@/data/projects'
+
+describe('임시(draft) 프로젝트', () => {
+  it('테스트·배포 빌드에서는 draft가 화면 목록에서 빠진다', () => {
+    expect(projects.some((p) => p.draft)).toBe(false)
+  })
+
+  it('행운토끼·바이엇 자리는 draft로만 있다', () => {
+    const drafts = allProjects.filter((p) => p.draft).map((p) => p.id)
+    expect(drafts).toEqual(expect.arrayContaining(['lucky-rabbit', 'byaht']))
+  })
+
+  it('행운토끼 임시 문안에 메시지 발송 방식이 드러나지 않는다', () => {
+    const lr = allProjects.find((p) => p.id === 'lucky-rabbit')!
+    const text = [lr.title, lr.subtitle, lr.description, lr.story, lr.achievement, ...lr.stacks].join(' ')
+    expect(text).not.toMatch(/DM|블루스택|BlueStacks|adb|uiautomator|Playwright|자동 발송|발송/i)
+  })
+})
 
 describe('projects data', () => {
   it('7개의 프로젝트가 있다', () => {
