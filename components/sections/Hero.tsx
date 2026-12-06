@@ -16,7 +16,7 @@ const STACKS = [
 const METRICS = [
   { value: 80, prefix: '−', suffix: '%', label: '파일 트래픽', dir: 'S3/CloudFront 재설계', ctx: 'RAILDOCK' },
   { value: 3, prefix: '×', suffix: '', label: '게시글 업로드', dir: '익명 마스킹 도입', ctx: 'CLUB' },
-  { value: 40, prefix: '−', suffix: '%', label: 'AI 응답 속도', dir: '데이터 접근 분리', ctx: 'RAILDOCK' },
+  { value: 40, prefix: '−', suffix: '%', label: 'AI 파일 접근 지연', dir: '데이터 접근 분리', ctx: 'RAILDOCK' },
 ]
 
 /** 수치 카운트업 — 기본값은 최종값이라 JS가 안 돌아도 정확한 숫자가 보인다 */
