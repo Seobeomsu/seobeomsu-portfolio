@@ -1,8 +1,10 @@
 'use client'
-import { useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { motion, useInView } from 'framer-motion'
 import { experiences, type ExperienceItem } from '@/data/experience'
 import SectionHeader from '@/components/ui/SectionHeader'
+import ExperienceSpace from '@/components/space/ExperienceSpace'
+import { SpaceBoundary, useSpaceMode } from '@/components/space/useSpaceMode'
 
 function Timeline({ items, inView }: { items: ExperienceItem[]; inView: boolean }) {
   return (
@@ -32,6 +34,14 @@ export default function Experience() {
   const education = experiences.filter((e) => e.category === 'education')
   const activities = experiences.filter((e) => e.category === 'activity')
 
+  // 시안 B(?proto=space): 지원하는 브라우저에서만 3D 타임라인. 정적 HTML은 언제나 아래 2D.
+  const space = useSpaceMode()
+  const [spaceFailed, setSpaceFailed] = useState(false)
+  const onSpaceFail = useCallback((reason: string) => {
+    console.warn('[proto-space] 경력 3D를 끄고 2D로 보여 줍니다:', reason)
+    setSpaceFailed(true)
+  }, [])
+
   return (
     <section id="experience" ref={ref} className="relative py-24 px-6 sm:px-10 lg:px-20 bg-ink-2 border-t border-line">
       <div className="max-w-6xl mx-auto">
@@ -39,6 +49,11 @@ export default function Experience() {
           경력 / <span className="text-signal">학력</span>
         </SectionHeader>
 
+        {space && !spaceFailed ? (
+          <SpaceBoundary onError={onSpaceFail}>
+            <ExperienceSpace items={experiences} onFail={onSpaceFail} />
+          </SpaceBoundary>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
           <div>
             <p className="flex items-center gap-2 font-mono text-[11px] text-muted uppercase tracking-widest mb-6">
@@ -53,6 +68,7 @@ export default function Experience() {
             <Timeline items={activities} inView={inView} />
           </div>
         </div>
+        )}
       </div>
     </section>
   )

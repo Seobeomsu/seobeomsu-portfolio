@@ -35,6 +35,11 @@ d('정적 내보내기 (out/index.html)', () => {
     expect(html).not.toMatch(/<canvas[^>]*content="drawable"/)
   })
 
+  it('시안 B(?proto=space)와 상관없이 정적 HTML에는 2D 히어로·타임라인이 그대로 있다', () => {
+    expect(html).toMatch(/<h1[^>]*>[\s\S]*문제를 정의하고/)
+    expect(html).toContain('KT AIVLE School 6기')
+  })
+
   it('draft 프로젝트는 배포 빌드에 들어가지 않는다', () => {
     for (const p of allProjects.filter((x) => x.draft)) expect(html).not.toContain(p.title)
   })
