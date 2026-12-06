@@ -6,11 +6,11 @@ describe('Nav', () => {
     render(<Nav />)
     expect(screen.getByText(/seobeomsu/i)).toBeInTheDocument()
   })
-  it('이력서 다운로드 링크가 있다', () => {
+  it('인쇄용 이력서 페이지 링크가 있다', () => {
     render(<Nav />)
     const link = screen.getByRole('link', { name: /이력서/ })
-    expect(link).toHaveAttribute('href', '/resume.pdf')
-    expect(link).toHaveAttribute('download')
+    // next/link가 그린다 — 테스트에선 trailingSlash·basePath 설정이 없어 '/resume', 빌드에선 '/seobeomsu-portfolio/resume/'
+    expect(link.getAttribute('href')).toMatch(/\/resume\/?$/)
   })
   it('GitHub 링크가 있다', () => {
     render(<Nav />)
