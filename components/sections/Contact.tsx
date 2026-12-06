@@ -17,7 +17,7 @@ export default function Contact() {
         </SectionHeader>
 
         <p className="text-fg-dim text-[15px] mb-10">
-          새로운 기회와 도전에 언제나 열려있습니다.
+          새로운 기회와 도전에 언제나 열려 있습니다.
         </p>
 
         <motion.div
