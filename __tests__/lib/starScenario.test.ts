@@ -2,8 +2,8 @@ import {
   EMPTY_SCENE,
   SCENARIO,
   STARS,
+  VIEWS,
   applyStep,
-  backgroundStars,
   clampStep,
   stateAt,
   twinkle,
@@ -64,6 +64,13 @@ describe('별자리 시나리오 엔진', () => {
     expect(before).toEqual(copy)
   })
 
+  it('시야(view)는 정한 단계부터 이어지고, 마지막 단계는 북극성 쪽', () => {
+    expect(stateAt(SCENARIO, 0).view).toEqual(VIEWS.dipper)
+    expect(stateAt(SCENARIO, 3).view).toEqual(VIEWS.dipper)
+    expect(stateAt(SCENARIO, 4).view).toEqual(VIEWS.guide)
+    expect(stateAt(SCENARIO, SCENARIO.length - 1).view).toEqual(VIEWS.polaris)
+  })
+
   it('범위 밖 단계는 잘라 낸다', () => {
     expect(clampStep(-3, 6)).toBe(0)
     expect(clampStep(99, 6)).toBe(5)
@@ -73,20 +80,7 @@ describe('별자리 시나리오 엔진', () => {
   })
 })
 
-describe('배경 별·반짝임', () => {
-  it('배경 별은 씨앗이 같으면 같은 자리, 그림 안쪽', () => {
-    const a = backgroundStars(22)
-    expect(a).toEqual(backgroundStars(22))
-    expect(a).not.toEqual(backgroundStars(22, 8))
-    for (const s of a) {
-      expect(s.x).toBeGreaterThanOrEqual(0)
-      expect(s.x).toBeLessThanOrEqual(280)
-      expect(s.y).toBeGreaterThanOrEqual(0)
-      expect(s.y).toBeLessThanOrEqual(150)
-      expect(s.r).toBeGreaterThan(0)
-    }
-  })
-
+describe('반짝임', () => {
   it('반짝임 밝기는 정해진 세 단계 중 하나이고 결정적이다', () => {
     for (let i = 0; i < 22; i++) {
       for (let t = 0; t < 40; t++) {
