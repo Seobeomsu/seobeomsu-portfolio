@@ -18,8 +18,8 @@ describe('임시(draft) 프로젝트', () => {
 })
 
 describe('projects data', () => {
-  it('7개의 프로젝트가 있다', () => {
-    expect(projects).toHaveLength(7)
+  it('공개 프로젝트는 6개다 (주소박스·음양력은 별토끼에 합침)', () => {
+    expect(projects).toHaveLength(6)
   })
 
   it('id가 중복되지 않는다', () => {
