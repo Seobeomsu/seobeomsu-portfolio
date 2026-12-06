@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "jest",
+    "test": "jest --testPathIgnorePatterns=/node_modules/ --testPathIgnorePatterns=__tests__/build",
     "test:watch": "jest --watch",
     "test:build": "jest __tests__/build"
   },
