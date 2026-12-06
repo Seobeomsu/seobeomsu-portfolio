@@ -143,6 +143,7 @@ export default function Projects() {
                 onFail={onFail}
                 reducedMotion={reducedMotion}
                 live={live}
+                paused={selected !== null}
               />
             </Gallery3DBoundary>
           </div>
@@ -164,7 +165,7 @@ export default function Projects() {
                       index={i}
                       open={gridDemo === project.id}
                       onToggle={() => setGridDemo((cur) => (cur === project.id ? null : project.id))}
-                      animate={gridDemo === project.id && !reducedMotion}
+                      animate={gridDemo === project.id && !reducedMotion && selected === null}
                     />
                   ) : (
                     <ProjectCardBody project={project} index={i} />
@@ -175,7 +176,9 @@ export default function Projects() {
           </div>
         )}
       </section>
-      {selected && <ProjectModal project={selected} onClose={() => setSelected(null)} />}
+      {selected && (
+        <ProjectModal project={selected} onClose={() => setSelected(null)} live={live} reducedMotion={reducedMotion} />
+      )}
     </>
   )
 }

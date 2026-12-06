@@ -11,7 +11,7 @@ export interface SkyPoint {
   dec: number
 }
 
-export interface View extends SkyPoint {}
+export type View = SkyPoint
 
 export const SKY_W = 280
 export const SKY_H = 160

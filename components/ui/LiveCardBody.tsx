@@ -10,7 +10,7 @@ import { useId, useRef } from 'react'
 import type { Project } from '@/data/projects'
 import ProjectCardBody from '@/components/ui/ProjectCardBody'
 import { LiveDemo } from '@/components/ui/LiveDemos'
-import { liveDemoKind } from '@/lib/liveProto'
+import { DEMO_OPEN_LABEL, liveDemoKind } from '@/lib/liveProto'
 
 interface Props {
   project: Project
@@ -19,7 +19,7 @@ interface Props {
   tabbable?: boolean
   open: boolean
   onToggle: () => void
-  /** 계속 바뀌는 그림(반짝임)을 돌려도 되는지 */
+  /** 계속 바뀌는 그림(반짝임·밭 시계)을 돌려도 되는지 */
   animate: boolean
 }
 
@@ -32,7 +32,7 @@ export default function LiveCardBody({ project, index, compact, tabbable = true,
   if (!kind) return <ProjectCardBody project={project} index={index} compact={compact} tabbable={tabbable} />
 
   const tabIndex = tabbable ? undefined : -1
-  const openLabel = kind === 'janggi-board' ? '판 미리 보기' : '미리 해보기'
+  const openLabel = DEMO_OPEN_LABEL[kind]
 
   return (
     <>
@@ -69,7 +69,7 @@ export default function LiveCardBody({ project, index, compact, tabbable = true,
         <div
           id={demoId}
           role="group"
-          aria-label={`${project.title} 미리 해보기`}
+          aria-label={`${project.title} ${openLabel}`}
           data-live-demo=""
           onClick={stop}
           onPointerDown={stop}

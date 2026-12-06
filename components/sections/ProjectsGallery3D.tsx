@@ -36,6 +36,8 @@ interface Props {
   reducedMotion: boolean
   /** 시안 A(?proto=live): 가운데 카드에서 맛보기를 열 수 있다 */
   live?: boolean
+  /** 상세 창이 떠 있는 동안 카드 맛보기의 움직임(반짝임·밭 시계)을 멈춘다 */
+  paused?: boolean
 }
 
 const FIRST_PAINT_TIMEOUT_MS = 2500
@@ -167,7 +169,7 @@ const UNIT_TO_ELEM = scaling(CARD_W, CARD_H, 1)
 // 바닥 평면(y=FLOOR_Y)에 대한 거울상
 const MIRROR = mul(translation(0, 2 * FLOOR_Y, 0), scaling(1, -1, 1))
 
-export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMotion, live = false }: Props) {
+export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMotion, live = false, paused = false }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const cardRefs = useRef<(HTMLDivElement | null)[]>([])
   const prevBtnRef = useRef<HTMLButtonElement>(null)
@@ -606,8 +608,8 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
-    // 맛보기 입력창에서 ← → Home End는 글자 사이 이동이다(회랑을 넘기지 않는다)
-    if ((e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable="true"]')) return
+    // 맛보기 입력창에서 ← → Home End는 글자 사이 이동이고, 별지도·도구 탭은 그 키를 스스로 쓴다(회랑을 넘기지 않는다)
+    if ((e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable="true"], [data-own-keys]')) return
     const map: Record<string, number> = {
       ArrowRight: activeRef.current + 1,
       ArrowLeft: activeRef.current - 1,
@@ -681,7 +683,7 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
                     if (i !== activeRef.current) return
                     setDemoOpen((cur) => (cur === project.id ? null : project.id))
                   }}
-                  animate={demoOpen === project.id && i === active && onScreen && !reducedMotion}
+                  animate={demoOpen === project.id && i === active && onScreen && !reducedMotion && !paused}
                 />
               ) : (
                 <ProjectCardBody project={project} index={i} compact tabbable={i === active} />

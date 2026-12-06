@@ -3,8 +3,16 @@ import { useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { Project } from '@/data/projects'
 import { primaryLinks } from '@/components/ui/ProjectCardBody'
+import { LiveDemo } from '@/components/ui/LiveDemos'
+import { DEMO_OPEN_LABEL, liveDemoKind } from '@/lib/liveProto'
 
-interface Props { project: Project; onClose: () => void }
+interface Props {
+  project: Project
+  onClose: () => void
+  /** 시안 A(?proto=live): 상세 창에도 같은 맛보기를 보여 준다 */
+  live?: boolean
+  reducedMotion?: boolean
+}
 
 const TYPE_LABEL: Record<string, string> = {
   graduation: '졸업작품',
@@ -12,7 +20,8 @@ const TYPE_LABEL: Record<string, string> = {
   personal: '개인 프로젝트',
 }
 
-export default function ProjectModal({ project, onClose }: Props) {
+export default function ProjectModal({ project, onClose, live = false, reducedMotion = false }: Props) {
+  const demoKind = live ? liveDemoKind(project.id) : null
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
 
@@ -106,6 +115,16 @@ export default function ProjectModal({ project, onClose }: Props) {
             <p className="font-mono text-[10px] tracking-widest text-amber mb-2">▲ RESULT</p>
             <p className="text-[13px] text-amber/90 leading-relaxed">{project.achievement}</p>
           </div>
+
+          {demoKind && (
+            <section
+              aria-label={`${project.title} ${DEMO_OPEN_LABEL[demoKind]}`}
+              data-live-demo=""
+              className="w-full max-w-[340px] mx-auto bg-ink border border-line-2 rounded-md p-4 mb-5 flex flex-col"
+            >
+              <LiveDemo kind={demoKind} project={project} animate={!reducedMotion} />
+            </section>
+          )}
 
           <div className="flex flex-wrap gap-1.5 mb-6">
             {project.stacks.map((stack) => (
