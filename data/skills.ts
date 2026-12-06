@@ -9,6 +9,7 @@ export const skillGroups: SkillGroup[] = [
     skills: [
       { name: 'Java', main: true },
       { name: 'Spring Boot', main: true },
+      { name: 'Kotlin', main: true },
       { name: 'JPA / Hibernate', main: true },
       { name: 'MySQL', main: true },
       { name: 'Spring Security' },
@@ -19,11 +20,13 @@ export const skillGroups: SkillGroup[] = [
   {
     title: 'Cloud / DevOps',
     skills: [
-      { name: 'GCP (Cloud Run)', main: true },
       { name: 'AWS S3' },
       { name: 'CloudFront' },
       { name: 'Docker' },
       { name: 'GitHub Actions' },
+      { name: 'GCP' },
+      { name: 'Oracle Cloud' },
+      { name: 'Cloudflare Workers' },
     ],
   },
   {
@@ -31,8 +34,7 @@ export const skillGroups: SkillGroup[] = [
     skills: [
       { name: 'Next.js' },
       { name: 'React' },
-      { name: 'Flutter' },
-      { name: 'Android' },
+      { name: 'Android (Jetpack Compose)' },
       { name: 'Tailwind CSS' },
     ],
   },
