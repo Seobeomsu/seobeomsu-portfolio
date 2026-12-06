@@ -2,6 +2,7 @@
 import { useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { Project } from '@/data/projects'
+import { primaryLinks } from '@/components/ui/ProjectCardBody'
 
 interface Props { project: Project; onClose: () => void }
 
@@ -77,23 +78,24 @@ export default function ProjectModal({ project, onClose }: Props) {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {/* liveUrl이 있으면 운영 사이트가 주 링크, github는 보조 링크 */}
-            {project.liveUrl && (
+            {/* 운영 링크(links 또는 liveUrl)가 주 링크, github는 보조 링크 */}
+            {primaryLinks(project).map((l) => (
               <a
-                href={project.liveUrl}
+                key={l.url}
+                href={l.url}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 font-mono text-[13px] text-signal border border-signal/30 px-4 py-2 rounded-sm hover:bg-signal/10 transition-colors"
               >
-                사이트 보기 ↗
+                {l.label === 'live' ? '사이트 보기' : l.label} ↗
               </a>
-            )}
+            ))}
             <a
               href={project.githubUrl}
               target="_blank"
               rel="noopener noreferrer"
               className={
-                project.liveUrl
+                primaryLinks(project).length > 0
                   ? 'inline-flex items-center gap-2 font-mono text-[13px] text-fg-dim border border-line-2 px-4 py-2 rounded-sm hover:border-signal/40 hover:text-signal transition-colors'
                   : 'inline-flex items-center gap-2 font-mono text-[13px] text-signal border border-signal/30 px-4 py-2 rounded-sm hover:bg-signal/10 transition-colors'
               }

@@ -11,6 +11,8 @@ export interface Project {
   githubUrl: string
   /** 운영 중인 서비스 주소. 있으면 카드/모달에 "live ↗" 링크가 붙는다. */
   liveUrl?: string
+  /** liveUrl 대신 이름을 붙여 보여 줄 링크들 (예: instagram, tiktok). 있으면 live 링크 자리에 나온다. */
+  links?: { label: string; url: string }[]
   type: ProjectType
   featured?: boolean
   /**
@@ -111,33 +113,40 @@ export const allProjects: Project[] = [
   // ── 임시(draft) — 사용자 확인 전 ───────────────────────────────
   // 행운토끼: 출처는 비공개 저장소 Seobeomsu/lucky-rabbit-campaign README와 ops/ 코드.
   // 공개 범위가 정해지기 전이라 메시지 발송 방식·수치·계정 정보는 쓰지 않는다.
+  // 행운토끼: 출처는 비공개 저장소 Seobeomsu/lucky-rabbit-campaign README와 ops/ 코드.
+  // 사용자 확인(2026-12-06): 이 수준의 문안 + 인스타그램·틱톡 계정 링크. 메시지 발송 방식·수치·계정 운영 정보는 쓰지 않는다.
   {
     id: 'lucky-rabbit',
     title: '🍀 행운토끼 (Lucky Rabbit)',
-    subtitle: '인스타그램 토끼 크리에이터 소개 캠페인 운영',
+    subtitle: '인스타그램·틱톡 토끼 크리에이터 소개 캠페인 운영',
     description:
-      '회차마다 토끼 크리에이터 한 명을 "오늘의 행운토끼"로 소개하는 인스타그램 캠페인. 사진 선정 → 검증 → 게시로 이어지는 운영 흐름을 도구로 만들어 운영 중.',
+      '회차마다 토끼 크리에이터 한 명을 "오늘의 행운토끼"로 소개하는 SNS 캠페인. 사진 선정 → 검증 → 게시로 이어지는 운영 흐름을 도구로 만들어 인스타그램과 틱톡에서 운영 중.',
     story:
-      '사람이 매번 사진을 고르고 확인하면 중복 사진, 토끼가 아닌 동물 사진, 캡션 형식 실수가 반복됐습니다. 게시 전 검증을 자동 검사 → 시각 검토 → 게시 대기열 저장 → 저장값 재확인 → 전날 최종 확인의 5단계로 나누고, 중복·유사 사진은 이미지 해시(aHash/dHash)로 걸러 냈습니다. 게시는 Instagram Graph API 공식 경로로 예약 실행합니다.',
-    achievement:
-      '모든 게시물에 사진 출처 표기, 요청 시 삭제 원칙. 공개할 운영 수치는 TODO(확인 필요).',
+      '사람이 매번 사진을 고르고 확인하면 중복 사진, 토끼가 아닌 동물 사진, 캡션 형식 실수가 반복됐습니다. 게시 전 검증을 자동 검사 → 시각 검토 → 게시 대기열 저장 → 저장값 재확인 → 전날 최종 확인의 5단계로 나누고, 중복·유사 사진은 이미지 해시(aHash/dHash)로 걸러 냈습니다. 인스타그램 게시는 Instagram Graph API 공식 경로로 예약 실행합니다.',
+    achievement: '5단계 게시 전 검증, 이미지 해시 기반 중복 사진 차단. 모든 게시물에 사진 출처 표기, 요청 시 삭제 원칙.',
     stacks: ['Python 3.12', 'Instagram Graph API', 'Notion API', 'Oracle Cloud Object Storage', 'Claude Code'],
     githubUrl: 'https://github.com/Seobeomsu',
+    links: [
+      { label: 'instagram', url: 'https://www.instagram.com/lucky_rabbit_0710/' },
+      { label: 'tiktok', url: 'https://www.tiktok.com/@lucky_rabbit_0710' },
+    ],
     type: 'personal',
-    draft: true,
   },
-  // 바이엇: 내용을 아직 받지 못했다. 지어내지 않고 자리만 둔다.
+  // 바이엇: 사용자 지시(2026-12-06) "기본적인 바이엇의 내용만". 출처는 공식 사이트 byaht.com의 소개 문구와
+  // 공개 기사(wowtale.net 2025-05-24). 사용자가 맡은 업무·성과는 받지 않았으므로 쓰지 않는다.
   {
     id: 'byaht',
-    title: '⛵ 바이엇 (Byaht)',
-    subtitle: 'TODO(확인 필요): 맡은 일',
-    description: 'TODO(확인 필요): 바이엇에서 한 일과 공개해도 되는 범위를 사용자에게 받은 뒤 기재.',
-    story: 'TODO(확인 필요)',
-    achievement: 'TODO(확인 필요)',
+    title: '💼 바이엇 (BYAHT)',
+    subtitle: '인플루언서 마케팅 자동화 스타트업 · 글로우비(Glow.B)',
+    description:
+      '인플루언서 마케팅 대행사를 위한 AI 캠페인 운영 플랫폼 글로우비(Glow.B)를 만드는 스타트업(2023년 설립, 서울).',
+    story:
+      '글로우비는 크리에이터 모집과 협업 제안부터 콘텐츠 검수, 클라이언트 보고까지 캠페인 운영 과정을 자동화하고, 대행사 로고를 단 화이트라벨 고객 포털로 캠페인을 운영하게 해 주는 서비스입니다.',
+    achievement: '회사·서비스 소개만 기재. 맡은 업무와 성과는 공개 범위를 정한 뒤 추가.',
     stacks: [],
     githubUrl: 'https://github.com/Seobeomsu',
+    liveUrl: 'https://www.byaht.com',
     type: 'team',
-    draft: true,
   },
 ]
 

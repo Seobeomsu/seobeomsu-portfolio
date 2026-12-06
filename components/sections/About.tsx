@@ -27,7 +27,7 @@ export default function About() {
             transition={{ duration: 0.6 }}
             className="space-y-4 text-fg-dim text-[15px] leading-relaxed"
           >
-            <p>충북대학교 컴퓨터공학과를 졸업하고 <strong className="text-fg font-medium">Java · Spring Boot 기반 백엔드 개발</strong>에 집중해왔습니다. 단순히 기능을 구현하는 것을 넘어, 문제의 <strong className="text-signal font-medium">본질을 정확히 정의</strong>하고 구조적으로 해결하는 것을 중요하게 생각합니다.</p>
+            <p>충북대학교 천문우주학과·소프트웨어학과(복수전공)를 졸업하고 <strong className="text-fg font-medium">Java · Spring Boot 기반 백엔드 개발</strong>에 집중해왔습니다. 단순히 기능을 구현하는 것을 넘어, 문제의 <strong className="text-signal font-medium">본질을 정확히 정의</strong>하고 구조적으로 해결하는 것을 중요하게 생각합니다.</p>
             <p>졸업 프로젝트 별도리에서는 <strong className="text-fg font-medium">JSON 기반 실행 엔진</strong>을 설계했고, 레일독 프로젝트에서는 <strong className="text-fg font-medium">S3/CloudFront 아키텍처 재설계</strong>로 파일 트래픽을 <strong className="text-amber font-medium">80%</strong> 줄였습니다.</p>
             <p>오케스트라 동아리(라인필하모닉)에서 배운 <strong className="text-fg font-medium">팀워크와 호흡</strong>을 개발 협업에서도 실천합니다.</p>
           </motion.div>

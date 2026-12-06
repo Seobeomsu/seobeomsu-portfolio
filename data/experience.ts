@@ -16,16 +16,16 @@ export const experiences: ExperienceItem[] = [
   },
   {
     period: '2020.03 — 2026.02',
-    title: '충북대학교 컴퓨터공학과',
+    title: '충북대학교 천문우주학과 · 소프트웨어학과 (복수전공)',
     organization: 'Chungbuk National University',
     description: '졸업작품 별도리 — 천체관측 교육 플랫폼 개발.',
     category: 'education',
   },
   {
-    period: '2022 — 2025',
+    period: '2024.03 — 2025.12',
     title: '라인필하모닉 (오케스트라 동아리)',
     organization: '충북대학교',
-    description: '팀워크와 협업 역량 함양. 다수의 정기 연주회 참여.',
+    description: '2nd 바이올린 단원. 팀워크와 협업 역량 함양. 다수의 정기 연주회 참여.',
     category: 'activity',
   },
 ]

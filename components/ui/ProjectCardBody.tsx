@@ -17,6 +17,12 @@ export function cardFrameClass(project: Project, opaque = false) {
   return 'bg-ink-2 border-line-2 hover:border-signal/40'
 }
 
+/** 운영 링크: links가 있으면 그것, 없으면 liveUrl 하나("live") */
+export function primaryLinks(project: Project): { label: string; url: string }[] {
+  if (project.links?.length) return project.links
+  return project.liveUrl ? [{ label: 'live', url: project.liveUrl }] : []
+}
+
 interface Props {
   project: Project
   index: number
@@ -70,32 +76,36 @@ export default function ProjectCardBody({ project, index, compact }: Props) {
         </div>
       )}
 
-      <div className="flex gap-2 font-mono text-[11px]">
-        {/* liveUrl이 있으면 운영 사이트가 주 링크, github는 보조 링크 */}
-        {project.liveUrl && (
+      <div className="flex gap-2 font-mono text-[11px] whitespace-nowrap">
+        {/* 운영 링크(links 또는 liveUrl)가 주 링크, github는 보조 링크 */}
+        {primaryLinks(project).map((l) => (
           <a
-            href={project.liveUrl}
+            key={l.url}
+            href={l.url}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
             className="text-signal border border-signal/30 px-3 py-1.5 rounded-sm hover:bg-signal/10 focus-visible:bg-signal/10 transition-colors"
           >
-            live ↗
+            {l.label} ↗
+          </a>
+        ))}
+        {/* 운영 링크가 둘 이상이면 카드 폭이 모자라 github는 상세 창에서만 보인다 */}
+        {primaryLinks(project).length < 2 && (
+          <a
+            href={project.githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className={
+              primaryLinks(project).length > 0
+                ? 'text-fg-dim border border-line-2 px-3 py-1.5 rounded-sm hover:border-signal/40 hover:text-signal focus-visible:text-signal transition-colors'
+                : 'text-signal border border-signal/30 px-3 py-1.5 rounded-sm hover:bg-signal/10 focus-visible:bg-signal/10 transition-colors'
+            }
+          >
+            github ↗
           </a>
         )}
-        <a
-          href={project.githubUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(e) => e.stopPropagation()}
-          className={
-            project.liveUrl
-              ? 'text-fg-dim border border-line-2 px-3 py-1.5 rounded-sm hover:border-signal/40 hover:text-signal focus-visible:text-signal transition-colors'
-              : 'text-signal border border-signal/30 px-3 py-1.5 rounded-sm hover:bg-signal/10 focus-visible:bg-signal/10 transition-colors'
-          }
-        >
-          github ↗
-        </a>
         <button
           type="button"
           data-role="detail"

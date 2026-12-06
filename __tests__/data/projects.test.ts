@@ -1,13 +1,14 @@
 import { projects, allProjects, type Project } from '@/data/projects'
 
-describe('임시(draft) 프로젝트', () => {
+describe('임시(draft)·새 프로젝트', () => {
   it('테스트·배포 빌드에서는 draft가 화면 목록에서 빠진다', () => {
     expect(projects.some((p) => p.draft)).toBe(false)
   })
 
-  it('행운토끼·바이엇 자리는 draft로만 있다', () => {
-    const drafts = allProjects.filter((p) => p.draft).map((p) => p.id)
-    expect(drafts).toEqual(expect.arrayContaining(['lucky-rabbit', 'byaht']))
+  it('행운토끼는 인스타그램·틱톡 링크를 단다', () => {
+    const lr = allProjects.find((p) => p.id === 'lucky-rabbit')!
+    expect(lr.links?.map((l) => l.label)).toEqual(['instagram', 'tiktok'])
+    lr.links!.forEach((l) => expect(l.url).toMatch(/^https:\/\//))
   })
 
   it('행운토끼 임시 문안에 메시지 발송 방식이 드러나지 않는다', () => {
@@ -18,8 +19,8 @@ describe('임시(draft) 프로젝트', () => {
 })
 
 describe('projects data', () => {
-  it('공개 프로젝트는 6개다 (주소박스·음양력은 별토끼에 합침)', () => {
-    expect(projects).toHaveLength(6)
+  it('공개 프로젝트는 8개다 (주소박스·음양력은 별토끼에 합침, 행운토끼·바이엇 추가)', () => {
+    expect(projects).toHaveLength(8)
   })
 
   it('id가 중복되지 않는다', () => {
