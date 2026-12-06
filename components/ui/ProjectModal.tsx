@@ -1,5 +1,5 @@
 'use client'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { Project } from '@/data/projects'
 import { primaryLinks } from '@/components/ui/ProjectCardBody'
@@ -13,10 +13,40 @@ const TYPE_LABEL: Record<string, string> = {
 }
 
 export default function ProjectModal({ project, onClose }: Props) {
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    // 열릴 때 닫기 버튼으로 포커스, 닫힐 때 원래 자리(예: "상세" 버튼)로 되돌린다
+    const prev = document.activeElement as HTMLElement | null
+    closeRef.current?.focus({ preventScroll: true })
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose()
+        return
+      }
+      // Tab 순환: 대화상자 밖(뒤의 페이지)으로 포커스가 나가지 않게
+      if (e.key === 'Tab' && dialogRef.current) {
+        const items = dialogRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')
+        if (items.length === 0) return
+        const first = items[0]
+        const last = items[items.length - 1]
+        const active = document.activeElement
+        if (e.shiftKey && (active === first || !dialogRef.current.contains(active))) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && (active === last || !dialogRef.current.contains(active))) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      if (prev && document.contains(prev)) prev.focus({ preventScroll: true })
+    }
   }, [onClose])
 
   return (
@@ -34,6 +64,10 @@ export default function ProjectModal({ project, onClose }: Props) {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 16 }}
           transition={{ duration: 0.2 }}
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="project-modal-title"
           onClick={(e) => e.stopPropagation()}
           className="relative bg-ink-2 border border-line-2 rounded-lg max-w-xl w-full p-7 max-h-[90vh] overflow-y-auto"
         >
@@ -42,6 +76,8 @@ export default function ProjectModal({ project, onClose }: Props) {
           <span className="absolute bottom-3 right-3 w-2.5 h-2.5 border-b border-r border-signal/40" aria-hidden />
 
           <button
+            ref={closeRef}
+            type="button"
             aria-label="닫기"
             onClick={onClose}
             className="absolute top-4 right-4 font-mono text-muted hover:text-signal text-lg leading-none transition-colors"
@@ -57,7 +93,7 @@ export default function ProjectModal({ project, onClose }: Props) {
               임시 · 확인 필요
             </span>
           )}
-          <h3 className="font-kr text-xl font-bold text-fg mb-1">{project.title}</h3>
+          <h3 id="project-modal-title" className="font-kr text-xl font-bold text-fg mb-1">{project.title}</h3>
           <p className="font-mono text-[12px] text-signal/80 mb-5">{project.subtitle}</p>
           <p className="text-[13.5px] text-fg-dim leading-relaxed mb-5">{project.description}</p>
 

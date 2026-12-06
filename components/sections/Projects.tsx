@@ -1,5 +1,5 @@
 'use client'
-import { useState, useRef, useCallback, useSyncExternalStore } from 'react'
+import { Component, useState, useRef, useCallback, useSyncExternalStore, type ReactNode } from 'react'
 import { motion, useInView } from 'framer-motion'
 import { projects, type Project } from '@/data/projects'
 import ProjectModal from '@/components/ui/ProjectModal'
@@ -16,12 +16,18 @@ import {
 type View = '2d' | '3d'
 
 const REDUCE_Q = '(prefers-reduced-motion: reduce)'
-const WIDE_Q = '(min-width: 768px)'
+// 가로가 넓어도 세로가 낮으면(가로로 눕힌 휴대폰) 600px 캔버스가 안 들어가므로 2D
+const WIDE_Q = '(min-width: 768px) and (min-height: 500px)'
 const noopSubscribe = () => () => {}
 const serverFalse = () => false
-/** ?no3d 를 붙이면 지원하지 않는 브라우저와 똑같이 2D만 보인다(확인용) */
-const canUse3dHere = () =>
-  !new URLSearchParams(window.location.search).has('no3d') && supportsHtmlInCanvas()
+/** ?no3d 를 붙이면 지원하지 않는 브라우저와 똑같이 2D만 보인다(확인용). 감지는 한 번만 한다. */
+let canUse3dCache: boolean | null = null
+const canUse3dHere = () => {
+  if (canUse3dCache === null) {
+    canUse3dCache = !new URLSearchParams(window.location.search).has('no3d') && supportsHtmlInCanvas()
+  }
+  return canUse3dCache
+}
 const serverNull = () => null
 const hasMatchMedia = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function'
 const isWide = () => hasMatchMedia() && window.matchMedia(WIDE_Q).matches
@@ -40,6 +46,20 @@ function subscribeMedia(query: string) {
   return sub
 }
 
+/** 3D 회랑 렌더 중 예외가 나도 페이지 전체가 내려가지 않고 2D로 바뀌게 */
+class Gallery3DBoundary extends Component<{ onError: (reason: string) => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch(error: unknown) {
+    this.props.onError(String(error))
+  }
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
+
 export default function Projects() {
   const [selected, setSelected] = useState<Project | null>(null)
   const ref = useRef(null)
@@ -52,6 +72,7 @@ export default function Projects() {
   const storedView = useSyncExternalStore(noopSubscribe, readViewPreference, serverNull)
   const [chosen, setChosen] = useState<View | null>(null)
   const [failed, setFailed] = useState(false)
+  const headingRef = useRef<HTMLDivElement>(null)
 
   const supported = canUse3d && !failed
   // 이번에 고른 보기 > 저장해 둔 보기 > 움직임 줄이기·좁은 화면이면 2D > 기본 3D
@@ -64,7 +85,10 @@ export default function Projects() {
 
   const onFail = useCallback((reason: string) => {
     console.warn('[projects-3d] 3D 회랑을 끄고 2D로 보여 줍니다:', reason)
+    // 3D 안에 포커스가 있었다면 사라지는 대신 섹션 제목으로 옮긴다
+    const hadFocus = document.activeElement?.closest('#projects canvas') != null
     setFailed(true)
+    if (hadFocus) requestAnimationFrame(() => headingRef.current?.focus())
   }, [])
 
   const show3d = supported && view === '3d'
@@ -76,7 +100,7 @@ export default function Projects() {
         ref={ref}
         className="relative py-24 px-6 sm:px-10 lg:px-20 bg-ink border-t border-line"
       >
-        <div className="max-w-6xl mx-auto">
+        <div ref={headingRef} tabIndex={-1} className="max-w-6xl mx-auto outline-none">
           <SectionHeader index="03" en="PROJECTS" right={`${projects.length} entries`}>
             주요 <span className="text-signal">프로젝트</span>
           </SectionHeader>
@@ -107,12 +131,14 @@ export default function Projects() {
 
         {show3d ? (
           <div className="-mx-6 sm:-mx-10 lg:-mx-20">
-            <ProjectsGallery3D
-              projects={projects}
-              onOpen={setSelected}
-              onFail={onFail}
-              reducedMotion={reducedMotion}
-            />
+            <Gallery3DBoundary onError={onFail}>
+              <ProjectsGallery3D
+                projects={projects}
+                onOpen={setSelected}
+                onFail={onFail}
+                reducedMotion={reducedMotion}
+              />
+            </Gallery3DBoundary>
           </div>
         ) : (
           <div className="max-w-6xl mx-auto">

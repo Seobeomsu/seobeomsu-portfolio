@@ -28,10 +28,13 @@ interface Props {
   index: number
   /** 3D 회랑: 카드 높이가 고정이라 긴 글은 줄여 보이고, 전체는 상세 창에서 본다 */
   compact?: boolean
+  /** false면 링크·버튼을 탭 순서에서 뺀다(3D 회랑의 가운데가 아닌 카드) */
+  tabbable?: boolean
 }
 
 /** 프로젝트 카드 안쪽 내용. 클릭 처리(상세 열기)는 바깥 틀이 맡는다. */
-export default function ProjectCardBody({ project, index, compact }: Props) {
+export default function ProjectCardBody({ project, index, compact, tabbable = true }: Props) {
+  const tabIndex = tabbable ? undefined : -1
   return (
     <>
       {/* 인덱스 마커 */}
@@ -84,10 +87,12 @@ export default function ProjectCardBody({ project, index, compact }: Props) {
             href={l.url}
             target="_blank"
             rel="noopener noreferrer"
+            tabIndex={tabIndex}
+            aria-label={`${project.title} ${l.label} (새 창)`}
             onClick={(e) => e.stopPropagation()}
             className="text-signal border border-signal/30 px-3 py-1.5 rounded-sm hover:bg-signal/10 focus-visible:bg-signal/10 transition-colors"
           >
-            {l.label} ↗
+            {l.label} <span aria-hidden>↗</span>
           </a>
         ))}
         {/* 운영 링크가 둘 이상이면 카드 폭이 모자라 github는 상세 창에서만 보인다 */}
@@ -96,6 +101,8 @@ export default function ProjectCardBody({ project, index, compact }: Props) {
             href={project.githubUrl}
             target="_blank"
             rel="noopener noreferrer"
+            tabIndex={tabIndex}
+            aria-label={`${project.title} github (새 창)`}
             onClick={(e) => e.stopPropagation()}
             className={
               primaryLinks(project).length > 0
@@ -103,15 +110,17 @@ export default function ProjectCardBody({ project, index, compact }: Props) {
                 : 'text-signal border border-signal/30 px-3 py-1.5 rounded-sm hover:bg-signal/10 focus-visible:bg-signal/10 transition-colors'
             }
           >
-            github ↗
+            github <span aria-hidden>↗</span>
           </a>
         )}
         <button
           type="button"
           data-role="detail"
+          tabIndex={tabIndex}
+          aria-label={`${project.title} 상세 보기`}
           className="text-fg-dim border border-line-2 px-3 py-1.5 rounded-sm hover:border-signal/40 hover:text-signal focus-visible:text-signal transition-colors"
         >
-          상세 →
+          상세 <span aria-hidden>→</span>
         </button>
       </div>
     </>

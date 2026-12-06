@@ -9,7 +9,7 @@
   --color-line-2: #223142;     /* 주요 라인/보더 */
   --color-fg: #e7edf3;         /* 본문 */
   --color-fg-dim: #9fb0c0;     /* 보조 */
-  --color-muted: #5b6b7c;      /* 뮤트/주석 */
+  --color-muted: #7a8a9b;      /* 뮤트/주석 — ink·ink-2 위 대비 4.5:1 이상 (WCAG AA) */
   --color-signal: #3ee0d0;     /* 시그널: 구조/인터랙션 (틸-시안) */
   --color-amber: #ffb64d;      /* 데이터: 수치/성과 (앰버) */
 

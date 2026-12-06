@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "jest",
-    "test:watch": "jest --watch"
+    "test:watch": "jest --watch",
+    "test:build": "jest __tests__/build"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

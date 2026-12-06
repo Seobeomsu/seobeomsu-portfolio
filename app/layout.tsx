@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { IBM_Plex_Mono, IBM_Plex_Sans_KR } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/react'
+import MotionProvider from '@/components/MotionProvider'
 import './globals.css'
 
 // 블루프린트/시스템 설계도 감성 — IBM Plex 패밀리로 통일 (기술적·정밀한 인상)
@@ -33,7 +34,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ko" className={`${plexMono.variable} ${plexKR.variable}`}>
       <body>
-        {children}
+        {/* JS가 꺼져 있으면 framer-motion의 처음 상태(opacity:0)가 그대로 남아 글이 안 보인다 → 보이게 */}
+        <noscript
+          dangerouslySetInnerHTML={{
+            __html: '<style>main [style*="opacity:0"]{opacity:1!important;transform:none!important}</style>',
+          }}
+        />
+        <MotionProvider>{children}</MotionProvider>
         <Analytics />
       </body>
     </html>
