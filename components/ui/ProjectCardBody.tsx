@@ -30,19 +30,23 @@ interface Props {
   compact?: boolean
   /** false면 링크·버튼을 탭 순서에서 뺀다(3D 회랑의 가운데가 아닌 카드) */
   tabbable?: boolean
+  /** 오른쪽 위 자리를 다른 버튼(시안 A의 '미리 해보기')에 내준다 */
+  hideIndex?: boolean
 }
 
 /** 프로젝트 카드 안쪽 내용. 클릭 처리(상세 열기)는 바깥 틀이 맡는다. */
-export default function ProjectCardBody({ project, index, compact, tabbable = true }: Props) {
+export default function ProjectCardBody({ project, index, compact, tabbable = true, hideIndex }: Props) {
   const tabIndex = tabbable ? undefined : -1
   return (
     <>
       {/* 인덱스 마커 */}
-      <span className="absolute top-4 right-4 font-mono text-[10px] text-muted">
-        {String(index + 1).padStart(2, '0')}
-      </span>
+      {!hideIndex && (
+        <span className="absolute top-4 right-4 font-mono text-[10px] text-muted">
+          {String(index + 1).padStart(2, '0')}
+        </span>
+      )}
 
-      <div className="flex flex-wrap items-center gap-1.5 mb-3">
+      <div className={`flex flex-wrap items-center gap-1.5 mb-3 ${hideIndex ? 'pr-28' : ''}`}>
         <span className="font-mono text-[10px] tracking-wider text-signal border border-signal/25 bg-signal/[0.06] px-2 py-0.5 rounded-sm w-fit">
           {TYPE_LABEL[project.type]}
         </span>

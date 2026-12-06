@@ -6,6 +6,8 @@ import ProjectModal from '@/components/ui/ProjectModal'
 import SectionHeader from '@/components/ui/SectionHeader'
 import ProjectCardBody, { cardFrameClass } from '@/components/ui/ProjectCardBody'
 import ProjectsGallery3D from '@/components/sections/ProjectsGallery3D'
+import LiveCardBody from '@/components/ui/LiveCardBody'
+import { liveDemoKind, readLiveProto } from '@/lib/liveProto'
 import {
   prefersReducedMotion,
   readViewPreference,
@@ -70,6 +72,9 @@ export default function Projects() {
   const reducedMotion = useSyncExternalStore(subscribeMedia(REDUCE_Q), prefersReducedMotion, serverFalse)
   const wide = useSyncExternalStore(subscribeMedia(WIDE_Q), isWide, serverFalse)
   const storedView = useSyncExternalStore(noopSubscribe, readViewPreference, serverNull)
+  // 시안 A(살아 있는 카드): ?proto=live 일 때만. 정적 HTML·서버 스냅샷에서는 꺼져 있다.
+  const live = useSyncExternalStore(noopSubscribe, readLiveProto, serverFalse)
+  const [gridDemo, setGridDemo] = useState<string | null>(null)
   const [chosen, setChosen] = useState<View | null>(null)
   const [failed, setFailed] = useState(false)
   const headingRef = useRef<HTMLDivElement>(null)
@@ -137,6 +142,7 @@ export default function Projects() {
                 onOpen={setSelected}
                 onFail={onFail}
                 reducedMotion={reducedMotion}
+                live={live}
               />
             </Gallery3DBoundary>
           </div>
@@ -152,7 +158,17 @@ export default function Projects() {
                   onClick={() => setSelected(project)}
                   className={`group relative cursor-pointer rounded-md p-5 border flex flex-col transition-colors ${cardFrameClass(project)}`}
                 >
-                  <ProjectCardBody project={project} index={i} />
+                  {live && liveDemoKind(project.id) ? (
+                    <LiveCardBody
+                      project={project}
+                      index={i}
+                      open={gridDemo === project.id}
+                      onToggle={() => setGridDemo((cur) => (cur === project.id ? null : project.id))}
+                      animate={gridDemo === project.id && !reducedMotion}
+                    />
+                  ) : (
+                    <ProjectCardBody project={project} index={i} />
+                  )}
                 </motion.div>
               ))}
             </div>

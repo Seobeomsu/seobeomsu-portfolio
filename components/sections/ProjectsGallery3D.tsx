@@ -13,6 +13,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Project } from '@/data/projects'
 import ProjectCardBody, { cardFrameClass } from '@/components/ui/ProjectCardBody'
+import LiveCardBody from '@/components/ui/LiveCardBody'
+import { liveDemoKind } from '@/lib/liveProto'
 import {
   CARD_H,
   CARD_W,
@@ -32,6 +34,8 @@ interface Props {
   onOpen: (project: Project) => void
   onFail: (reason: string) => void
   reducedMotion: boolean
+  /** 시안 A(?proto=live): 가운데 카드에서 맛보기를 열 수 있다 */
+  live?: boolean
 }
 
 const FIRST_PAINT_TIMEOUT_MS = 2500
@@ -163,7 +167,7 @@ const UNIT_TO_ELEM = scaling(CARD_W, CARD_H, 1)
 // 바닥 평면(y=FLOOR_Y)에 대한 거울상
 const MIRROR = mul(translation(0, 2 * FLOOR_Y, 0), scaling(1, -1, 1))
 
-export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMotion }: Props) {
+export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMotion, live = false }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const cardRefs = useRef<(HTMLDivElement | null)[]>([])
   const prevBtnRef = useRef<HTMLButtonElement>(null)
@@ -171,6 +175,9 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
   const [active, setActive] = useState(0)
   const [announce, setAnnounce] = useState(false)
   const activeRef = useRef(0)
+  // 시안 A: 맛보기가 열린 카드(가운데 카드만), 캔버스가 화면에 보이는지(안 보이면 반짝임을 멈춘다)
+  const [demoOpen, setDemoOpen] = useState<string | null>(null)
+  const [onScreen, setOnScreen] = useState(false)
 
   // 애니메이션·입력 상태(렌더마다 바뀌지 않도록 ref)
   const anim = useRef({
@@ -199,6 +206,8 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
       const a = anim.current
       a.target = idx
       a.dirty = true
+      // 다른 카드로 넘어가면 열려 있던 맛보기를 닫는다(가운데가 아닌 카드는 움직이지 않게)
+      if (idx !== activeRef.current) setDemoOpen(null)
       activeRef.current = idx
       setActive(idx)
       if (reducedMotion) a.current = idx
@@ -210,6 +219,14 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
     },
     [n, reducedMotion],
   )
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!live || !canvas || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver((entries) => setOnScreen(entries.some((e) => e.isIntersecting)))
+    io.observe(canvas)
+    return () => io.disconnect()
+  }, [live])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -589,6 +606,8 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+    // 맛보기 입력창에서 ← → Home End는 글자 사이 이동이다(회랑을 넘기지 않는다)
+    if ((e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable="true"]')) return
     const map: Record<string, number> = {
       ArrowRight: activeRef.current + 1,
       ArrowLeft: activeRef.current - 1,
@@ -651,7 +670,22 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
               className={`absolute left-0 top-0 cursor-pointer rounded-md p-5 border flex flex-col overflow-hidden transition-colors ${cardFrameClass(project, true)}`}
             >
               {/* 탭 키는 가운데 카드 안에서만 멈춘다. 다른 카드는 ← → 키·버튼으로 넘긴다 */}
-              <ProjectCardBody project={project} index={i} compact tabbable={i === active} />
+              {live && liveDemoKind(project.id) ? (
+                <LiveCardBody
+                  project={project}
+                  index={i}
+                  compact
+                  tabbable={i === active}
+                  open={demoOpen === project.id && i === active}
+                  onToggle={() => {
+                    if (i !== activeRef.current) return
+                    setDemoOpen((cur) => (cur === project.id ? null : project.id))
+                  }}
+                  animate={demoOpen === project.id && i === active && onScreen && !reducedMotion}
+                />
+              ) : (
+                <ProjectCardBody project={project} index={i} compact tabbable={i === active} />
+              )}
             </div>
           ))}
         </canvas>
