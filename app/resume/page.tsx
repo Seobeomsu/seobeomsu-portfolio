@@ -130,23 +130,28 @@ export default function ResumePage() {
             const links = resumeLinks(p)
             return (
               <article key={p.id} className="r-project">
+                {/* 두 쪽에 맞추려고 제목·분류·부제를 한 줄에, 스택·링크를 한 줄에 둔다 */}
                 <div className="r-project-head">
                   <h3 className="r-item-title">{plainTitle(p.title)}</h3>
                   <span className="r-tag">{TYPE_LABEL[p.type]}</span>
+                  <span className="r-meta">{p.subtitle}</span>
                 </div>
-                <p className="r-meta">{p.subtitle}</p>
                 <p className="r-desc">{p.description}</p>
                 <p className="r-desc">
                   <span className="r-label">성과</span>
                   {p.achievement}
                 </p>
-                {p.stacks.length > 0 && (
+                {(p.stacks.length > 0 || links.length > 0) && (
                   <p className="r-stack">
-                    <span className="r-label">스택</span>
-                    {p.stacks.join(' · ')}
+                    {p.stacks.length > 0 && (
+                      <>
+                        <span className="r-label">스택</span>
+                        {p.stacks.join(' · ')}
+                      </>
+                    )}
+                    {links.length > 0 && <span className="r-links">{links.join('  |  ')}</span>}
                   </p>
                 )}
-                {links.length > 0 && <p className="r-links">{links.join('  |  ')}</p>}
               </article>
             )
           })}

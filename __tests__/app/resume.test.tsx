@@ -56,8 +56,10 @@ describe('lib/resume', () => {
   })
 
   it('프로필 주소(비공개 저장소 대체)는 프로젝트 링크에서 뺀다', () => {
-    const raildock = projects.find((p) => p.id === 'raildock')!
-    expect(resumeLinks(raildock)).toEqual([])
+    // 별토끼는 비공개 저장소라 githubUrl이 프로필 주소 → 운영 주소만 남는다
+    const byeoltokki = projects.find((p) => p.id === 'byeoltokki')!
+    expect(byeoltokki.githubUrl).toBe('https://github.com/Seobeomsu')
+    expect(resumeLinks(byeoltokki)).toEqual(['byeoltokki.com'])
     const byeoldori = projects.find((p) => p.id === 'byeoldori')!
     expect(resumeLinks(byeoldori)).toEqual(['byeoldori.com', 'github.com/Astronomy-Software/Byeoldori_App'])
   })

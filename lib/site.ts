@@ -28,6 +28,7 @@ export const SITE_KEYWORDS = [
   '포트폴리오',
   'Java',
   'Spring Boot',
+  'Kotlin',
   'JPA',
   'MySQL',
   'AWS',

@@ -4,7 +4,7 @@
 
 @page {
   size: A4;
-  margin: 13mm 14mm;
+  margin: 12mm 14mm;
 }
 
 body:has(.resume-shell) {
@@ -74,8 +74,8 @@ body:has(.resume-shell) {
   padding: 13mm 14mm;
   background: #fff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.08);
-  font-size: 9.6pt;
-  line-height: 1.55;
+  font-size: 9pt;
+  line-height: 1.48;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -132,7 +132,7 @@ body:has(.resume-shell) {
 }
 
 .r-section {
-  margin-top: 14px;
+  margin-top: 12px;
 }
 .r-section h2 {
   display: flex;
@@ -227,7 +227,7 @@ body:has(.resume-shell) {
 }
 
 .r-project {
-  padding: 7px 0 8px;
+  padding: 5px 0 6px;
   border-top: 1px solid var(--r-line);
   break-inside: avoid;
 }
@@ -237,8 +237,9 @@ body:has(.resume-shell) {
 }
 .r-project-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  column-gap: 8px;
 }
 .r-tag {
   font-family: var(--font-mono);
@@ -263,7 +264,7 @@ body:has(.resume-shell) {
   color: var(--r-muted);
 }
 .r-links {
-  margin: 2px 0 0;
+  margin-left: 10px;
   font-family: var(--font-mono);
   font-size: 8pt;
   color: var(--r-accent);
