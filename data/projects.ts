@@ -111,20 +111,21 @@ export const allProjects: Project[] = [
   },
 
   // ── 임시(draft) — 사용자 확인 전 ───────────────────────────────
-  // 행운토끼: 출처는 비공개 저장소 Seobeomsu/lucky-rabbit-campaign README와 ops/ 코드.
-  // 공개 범위가 정해지기 전이라 메시지 발송 방식·수치·계정 정보는 쓰지 않는다.
-  // 행운토끼: 출처는 비공개 저장소 Seobeomsu/lucky-rabbit-campaign README와 ops/ 코드.
-  // 사용자 확인(2026-12-06): 이 수준의 문안 + 인스타그램·틱톡 계정 링크. 메시지 발송 방식·수치·계정 운영 정보는 쓰지 않는다.
+  // 행운토끼: 출처는 비공개 저장소 Seobeomsu/lucky-rabbit-campaign(게시)과 instagram-auto-send의
+  // lucky-daily 브랜치(engine/lucky_daily.py, docs/lucky-daily-safety.md, 테스트)에서 확인한 사실.
+  // 사용자 결정(2026-12-06): DM 자동화는 기능·안전 설계 수준으로 적는다.
+  // 쓰지 않는 것: 발송 규모(건수), 받는 사람을 고르는 기준, 탐지 회피로 읽힐 수 있는 동작, 계정 운영 세부.
   {
     id: 'lucky-rabbit',
     title: '🍀 행운토끼 (Lucky Rabbit)',
-    subtitle: '인스타그램·틱톡 토끼 크리에이터 소개 캠페인 운영',
+    subtitle: '인스타그램 DM 자동화 + 토끼 크리에이터 소개 캠페인 운영',
     description:
-      '회차마다 토끼 크리에이터 한 명을 "오늘의 행운토끼"로 소개하는 SNS 캠페인. 사진 선정 → 검증 → 게시로 이어지는 운영 흐름을 도구로 만들어 인스타그램과 틱톡에서 운영 중.',
+      '회차마다 토끼 크리에이터 한 명을 "오늘의 행운토끼"로 소개하는 SNS 캠페인. 사진 선정 → 검증 → 게시 흐름과, 공식 API로는 할 수 없는 소개 안내 DM 발송을 안드로이드 앱 화면 자동화로 만들어 운영 중.',
     story:
-      '사람이 매번 사진을 고르고 확인하면 중복 사진, 토끼가 아닌 동물 사진, 캡션 형식 실수가 반복됐습니다. 게시 전 검증을 자동 검사 → 시각 검토 → 게시 대기열 저장 → 저장값 재확인 → 전날 최종 확인의 5단계로 나누고, 중복·유사 사진은 이미지 해시(aHash/dHash)로 걸러 냈습니다. 인스타그램 게시는 Instagram Graph API 공식 경로로 예약 실행합니다.',
-    achievement: '5단계 게시 전 검증, 이미지 해시 기반 중복 사진 차단. 모든 게시물에 사진 출처 표기, 요청 시 삭제 원칙.',
-    stacks: ['Python 3.12', 'Instagram Graph API', 'Notion API', 'Oracle Cloud Object Storage', 'Claude Code'],
+      '게시 쪽은 사람이 매번 사진을 고르고 확인하면 중복 사진, 토끼가 아닌 동물 사진, 캡션 형식 실수가 반복돼, 게시 전 검증을 5단계로 나누고 중복·유사 사진을 이미지 해시(aHash/dHash)로 걸러 낸 뒤 Instagram Graph API로 예약 게시합니다. DM은 공식 API가 계정이 먼저 대화를 시작하는 것을 허용하지 않아, 안드로이드 에뮬레이터 속 인스타그램 앱을 ADB·uiautomator2로 조작하는 화면 자동화로 만들었습니다. 목표는 "지켜보지 않아도 잘못 보내지 않는 것"입니다. 발송 기록에 더해 대화창에 이전 메시지가 하나라도 있으면 건너뛰어 기록이 사라져도 두 번 보내지 않고, 입력된 문구가 맞을 때만 전송한 뒤 화면을 다시 읽어 전송을 확인하며, 확인되지 않은 건은 성공으로 치지 않습니다. 하루 상한은 발송 기록으로 계산해 다시 실행해도 넘지 않습니다. 실제 발송은 승인된 커밋·변경 없는 작업 트리에서만 돌고(모의 실행 모드 별도), GPU 과열·속도 제한·감시 기록 끊김, 연속 실패, 차단 안내가 보이면 스스로 멈추고 멈춤 표시를 남겨 사람이 확인하기 전에는 다시 돌지 않습니다.',
+    achievement:
+      '게시: 5단계 검증 + 이미지 해시 중복 사진 차단. DM 자동화: 중복 발송 방지, 전송 뒤 화면 재확인, 이상 징후 시 자동 중단을 갖춘 안전장치 중심 설계, 발송 경로 테스트 57개.',
+    stacks: ['Python', 'ADB', 'uiautomator2', 'Android 에뮬레이터', 'Instagram Graph API', 'Notion API', 'Oracle Cloud Object Storage', 'PowerShell'],
     githubUrl: 'https://github.com/Seobeomsu',
     links: [
       { label: 'instagram', url: 'https://www.instagram.com/lucky_rabbit_0710/' },

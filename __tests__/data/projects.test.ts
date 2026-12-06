@@ -11,10 +11,11 @@ describe('임시(draft)·새 프로젝트', () => {
     lr.links!.forEach((l) => expect(l.url).toMatch(/^https:\/\//))
   })
 
-  it('행운토끼 임시 문안에 메시지 발송 방식이 드러나지 않는다', () => {
+  it('행운토끼 문안에 발송 규모·수신자 선정·탐지 회피·계정 아이디가 드러나지 않는다', () => {
     const lr = allProjects.find((p) => p.id === 'lucky-rabbit')!
     const text = [lr.title, lr.subtitle, lr.description, lr.story, lr.achievement, ...lr.stacks].join(' ')
-    expect(text).not.toMatch(/DM|블루스택|BlueStacks|adb|uiautomator|Playwright|자동 발송|발송/i)
+    expect(text).not.toMatch(/무작위|랜덤|random|우회|해시태그|lucky_rabbit_0710|BlueStacks|블루스택/i)
+    expect(text).not.toMatch(/[0-9,]+\s*(건|명)/)
   })
 })
 
