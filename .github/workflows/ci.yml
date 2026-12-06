@@ -18,7 +18,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24 # jest.config.ts를 ts-node 없이 읽으려면 TypeScript 지원 Node 필요
           cache: npm
 
       - run: npm ci
