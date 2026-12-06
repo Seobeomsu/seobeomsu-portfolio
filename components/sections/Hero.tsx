@@ -1,6 +1,5 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
 import { track } from '@vercel/analytics'
 import { extractRefParam, buildTrackingPayload } from '@/lib/analytics'
 
@@ -52,14 +51,14 @@ function CornerMark({ pos }: { pos: 'tl' | 'tr' | 'bl' | 'br' }) {
 }
 
 export default function Hero() {
-  const searchParams = useSearchParams()
-
+  // ?ref= 방문 기록. useSearchParams를 쓰면 Next가 이 섹션 전체를 브라우저에서만 그려
+  // 정적 HTML에서 첫 화면(h1)이 빠지므로, 마운트 뒤 location.search를 직접 읽는다.
   useEffect(() => {
-    const ref = extractRefParam(`?${searchParams.toString()}`)
+    const ref = extractRefParam(window.location.search)
     if (ref) {
       track('portfolio_visit', buildTrackingPayload(ref))
     }
-  }, [searchParams])
+  }, [])
 
   return (
     <section

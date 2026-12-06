@@ -39,6 +39,11 @@ d('정적 내보내기 (out/index.html)', () => {
     for (const p of allProjects.filter((x) => x.draft)) expect(html).not.toContain(p.title)
   })
 
+  it('첫 화면 제목(h1)이 정적 HTML에 있다 (JS 없이도·검색엔진에도 보임)', () => {
+    expect(html).toMatch(/<h1[\s>]/)
+    expect(html).toContain('문제를 정의하고')
+  })
+
   it('GitHub Pages 하위 경로(basePath)로 자산을 불러온다', () => {
     expect(html).toContain('/seobeomsu-portfolio/_next/')
   })
