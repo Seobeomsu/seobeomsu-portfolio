@@ -9,6 +9,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { allProjects, projects } from '@/data/projects'
+import { experiences } from '@/data/experience'
 
 const indexHtml = path.join(process.cwd(), 'out', 'index.html')
 const hasBuild = fs.existsSync(indexHtml)
@@ -33,6 +34,11 @@ d('정적 내보내기 (out/index.html)', () => {
 
   it('정적 HTML에는 3D 캔버스가 없다 (3D는 기능 감지 뒤 브라우저에서만)', () => {
     expect(html).not.toMatch(/<canvas[^>]*content="drawable"/)
+  })
+
+  it('시안 B(?proto=space)와 상관없이 정적 HTML에는 2D 히어로·타임라인이 그대로 있다', () => {
+    expect(html).toMatch(/<h1[^>]*>[\s\S]*문제를 정의하고/)
+    for (const e of experiences) expect(html).toContain(e.title)
   })
 
   it('draft 프로젝트는 배포 빌드에 들어가지 않는다', () => {
