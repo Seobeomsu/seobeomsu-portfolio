@@ -32,7 +32,7 @@ export function StarMapDemo({ animate, tabIndex }: Omit<DemoProps, 'project'>) {
   const [picked, setPicked] = useState<string | null>(null)
   const [hint, setHint] = useState('')
   const [focused, setFocused] = useState(false)
-  const tick = useTicker(animate, DEMO_TICK_MS)
+  const tick = useTicker(false, DEMO_TICK_MS)
   const scene = useMemo(() => stateAt(SCENARIO, step), [step])
   const svgRef = useRef<SVGSVGElement>(null)
   const drag = useRef<Drag | null>(null)
