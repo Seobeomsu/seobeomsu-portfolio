@@ -64,6 +64,7 @@ afterAll(() => window.history.replaceState({}, '', '/'))
 
 describe('히어로 3D', () => {
   it('3D일 때도 제목·링크는 캔버스 안의 진짜 HTML이다 (키보드·화면 읽기)', () => {
+    getContext.mockClear()
     getContext.mockImplementation(fakeGL)
     const { container } = render(<Hero />)
     const canvas = container.querySelector('canvas[content="drawable"]')
@@ -75,9 +76,12 @@ describe('히어로 3D', () => {
   })
 
   it('컨텍스트를 잃으면 원래 2D 히어로로 돌아온다', async () => {
+    getContext.mockClear()
     getContext.mockImplementation(fakeGL)
     const { container } = render(<Hero />)
     const canvas = container.querySelector('canvas')!
+    // 예산(lib/glPool)은 보임 정보가 오거나 잠시 기다린 뒤에 컨텍스트를 만든다
+    await waitFor(() => expect(getContext).toHaveBeenCalled())
     act(() => {
       canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
     })
@@ -96,9 +100,12 @@ describe('히어로 3D', () => {
 
 describe('경력 3D', () => {
   it('카드가 시간순으로 캔버스 안에 있고, 실패하면 2D 타임라인으로', async () => {
+    getContext.mockClear()
     getContext.mockImplementation(fakeGL)
     const { container } = render(<Experience />)
     const canvas = container.querySelector('canvas')!
+    // 예산(lib/glPool)은 보임 정보가 오거나 잠시 기다린 뒤에 컨텍스트를 만든다
+    await waitFor(() => expect(getContext).toHaveBeenCalled())
     const items = screen.getAllByRole('listitem')
     expect(items).toHaveLength(experiences.length)
     items.forEach((el) => expect(canvas.contains(el)).toBe(true))

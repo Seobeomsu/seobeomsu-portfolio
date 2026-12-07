@@ -32,7 +32,7 @@ export function allocateContexts(candidates: GlCandidate[], max = MAX_LIVE_CONTE
   const sorted = [...candidates].sort(
     (a, b) => glRank(a) - glRank(b) || Number(b.held) - Number(a.held) || a.order - b.order,
   )
-  return new Set(sorted.slice(0, Math.max(0, max)).map((c) => c.id))
+  return new Set((Number.isFinite(max) ? sorted.slice(0, Math.max(0, max)) : sorted).map((c) => c.id))
 }
 
 export interface TexSize {

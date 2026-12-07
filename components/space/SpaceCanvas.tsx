@@ -7,7 +7,9 @@
  * - 스크롤·포인터로 장면이 바뀔 때만, 그리고 화면에 보일 때만(IntersectionObserver) 다시 그린다.
  * - 그리기 버퍼는 lib/coverflow의 backingScale 상한(최대 2배·4백만 픽셀)을 따른다.
  * - 실패(WebGL2 없음, 설정·그리기 중 예외, 컨텍스트 손실, 보였는데 2.5초 안에 첫 그림 없음) → onFail.
- * - 컨텍스트는 페이지 예산(lib/glPool: 최대 2개) 안에서만 갖는다. 밀려나면 놓고, 다시 가까워지면 되살린다.
+ * - 페이지 예산(lib/glPool: 일하는 캔버스 최대 2개) 안에서만 그린다. 밀려나면 GPU 자원을 모두 놓고(컨텍스트는 잃게 하지 않음),
+ *   다시 가까워지면 같은 컨텍스트로 다시 세운다.
+ * - 안전망(lib/loopGuard): paint 폭주, 입력 없이 끝나지 않는 rAF 루프 → onFail(2D).
  * - 첫 그림이 나올 때까지는 캔버스 위를 배경색 막(veil)으로 덮었다가 걷는다(2D → 3D로 바뀔 때 빈 화면이 번쩍이지 않게).
  *   막은 캔버스 밖의 형제 요소라 텍스처를 다시 올리지 않는다. 부모는 position:relative여야 한다.
  * 장면(카메라·패널 놓임새)은 lib/blueprintSpace의 순수 함수가 정한다.
@@ -15,6 +17,7 @@
 import { useEffect, useRef, type HTMLAttributes, type ReactNode } from 'react'
 import { backingScale } from '@/lib/coverflow'
 import { leaseGl, type GlLease } from '@/lib/glPool'
+import { PAINT_STORM, frameGuard, rateGuard } from '@/lib/loopGuard'
 import {
   FLOOR_Y,
   SPACE_FOV,
@@ -50,6 +53,15 @@ interface Props {
 }
 
 const FIRST_PAINT_TIMEOUT_MS = 2500
+
+/** 확인용 ?noveil — SpaceCanvas는 브라우저에서 3D가 켜진 뒤에만 그려지므로 window를 바로 읽어도 된다 */
+const noVeil = () => {
+  try {
+    return new URLSearchParams(window.location.search).has('noveil')
+  } catch {
+    return false
+  }
+}
 
 const PANEL_VS = `#version 300 es
 in vec2 aPos;
@@ -194,7 +206,7 @@ export default function SpaceCanvas({ label, panels, scene, progressOf, onProgre
       onFail(why)
     }
 
-    // 컨텍스트는 페이지 예산(lib/glPool, 최대 2개) 안에서만 갖는다. 밀려나면 setup의 정리 함수가 불리고 컨텍스트를 놓는다.
+    // 페이지 예산(lib/glPool, 일하는 캔버스 최대 2개) 안에서만 그린다. 밀려나면 setup의 정리 함수가 GPU 자원을 모두 놓는다.
     let reportTo: GlLease | null = null
     const lease = leaseGl(canvas, {
       label,
@@ -385,7 +397,16 @@ export default function SpaceCanvas({ label, panels, scene, progressOf, onProgre
         }
       }
 
+      // 안전망: paint 폭주(프레임당 여러 번)나 입력 없이 끝나지 않는 rAF 루프 → 2D로
+      const paints = rateGuard(PAINT_STORM.max, PAINT_STORM.windowMs)
+      const frames = frameGuard()
+      let veilRaf = 0
+
       const onPaint = (ev: Event) => {
+        if (!paints.hit(performance.now())) {
+          failOnce('paint event storm')
+          return
+        }
         try {
           const changed = (ev as CanvasPaintEvent).changedElements ?? []
           if (texs.some((t) => !t.ready)) {
@@ -397,8 +418,13 @@ export default function SpaceCanvas({ label, panels, scene, progressOf, onProgre
             }
           }
           draw()
+          // 막 걷기는 paint 처리 밖(다음 프레임)에서 한 번만 — 렌더링 단계 안에서 문서 스타일을 바꾸지 않게
           const veil = veilRef.current
-          if (veil && veil.style.opacity !== '0' && texs.every((t) => t.ready)) veil.style.opacity = '0'
+          if (veil && !veilRaf && veil.style.opacity !== '0' && texs.every((t) => t.ready)) {
+            veilRaf = requestAnimationFrame(() => {
+              veil.style.opacity = '0'
+            })
+          }
           reportTo?.report(
             texs.map((t) => ({ w: t.w, h: t.h, mip: t.mipFresh })),
             { w: canvas.width, h: canvas.height, msaa: window.devicePixelRatio < 2 },
@@ -414,6 +440,12 @@ export default function SpaceCanvas({ label, panels, scene, progressOf, onProgre
         raf = 0
         if (!st.visible || failed) {
           st.running = false
+          frames.reset()
+          return
+        }
+        if (!frames.frame()) {
+          st.running = false
+          failOnce('frame loop did not settle')
           return
         }
         let moving = false
@@ -441,9 +473,13 @@ export default function SpaceCanvas({ label, panels, scene, progressOf, onProgre
           }
         }
         if (moving) raf = requestAnimationFrame(step)
-        else st.running = false
+        else {
+          st.running = false
+          frames.reset()
+        }
       }
       function requestFrame() {
+        frames.progress() // 스크롤·포인터·크기 변화 = 진전
         if (st.running || failed || !st.visible) return
         st.running = true
         raf = requestAnimationFrame(step)
@@ -499,6 +535,7 @@ export default function SpaceCanvas({ label, panels, scene, progressOf, onProgre
 
       return () => {
         cancelAnimationFrame(raf)
+        cancelAnimationFrame(veilRaf)
         st.running = false
         st.visible = false
         clearTimeout(watchdog)
@@ -516,9 +553,9 @@ export default function SpaceCanvas({ label, panels, scene, progressOf, onProgre
         }
         g.deleteProgram(panelProg)
         g.deleteProgram(floorProg)
-        // 그리기 버퍼를 바로 놓아 준다 (StrictMode 재실행 때는 새 ResizeObserver가 크기를 되돌린다)
-        canvas.width = 0
-        canvas.height = 0
+        // 그리기 버퍼를 바로 놓아 준다(1×1 — 0×0 drawable 캔버스는 피한다). 다시 시작하면 새 ResizeObserver가 크기를 되돌린다
+        canvas.width = 1
+        canvas.height = 1
       }
     }
   }, [label, widthsKey, scene, progressOf, onProgress, onFail])
@@ -541,13 +578,14 @@ export default function SpaceCanvas({ label, panels, scene, progressOf, onProgre
         </div>
       ))}
     </canvas>
-    <div
+    {/* 확인용 ?noveil: 막 없이(원래 시안 B와 같게) */}
+    {!noVeil() && <div
       ref={veilRef}
       aria-hidden
       data-space-veil=""
       className="pointer-events-none absolute inset-0 bg-ink transition-opacity duration-500 ease-out motion-reduce:transition-none"
       style={{ opacity: 1 }}
-    />
+    />}
     </>
   )
 }

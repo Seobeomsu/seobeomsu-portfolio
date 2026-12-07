@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "jest --testPathIgnorePatterns=/node_modules/ --testPathIgnorePatterns=__tests__/build",
     "test:watch": "jest --watch",
-    "test:build": "jest __tests__/build"
+    "test:build": "jest __tests__/build",
+    "smoke:bundle": "node scripts/smoke-bundle.cjs"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

@@ -35,6 +35,7 @@ import {
   sideAlphaForFocus,
 } from '@/lib/coverflow'
 import { leaseGl, type GlLease } from '@/lib/glPool'
+import { PAINT_STORM, frameGuard, rateGuard } from '@/lib/loopGuard'
 import { type Mat4, lookAt, mul, perspective, rotationY, scaling, translation, viewport } from '@/lib/mat4'
 
 interface Props {
@@ -483,7 +484,15 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
         }
       }
 
+      // 안전망(lib/loopGuard): paint 폭주나 입력 없이 끝나지 않는 rAF 루프 → 2D로
+      const paints = rateGuard(PAINT_STORM.max, PAINT_STORM.windowMs)
+      const frames = frameGuard()
+
       const onPaint = (ev: Event) => {
+        if (!paints.hit(performance.now())) {
+          failOnce('paint event storm')
+          return
+        }
         try {
           const changed = (ev as CanvasPaintEvent).changedElements ?? []
           if (texs.some((t) => !t.ready)) {
@@ -509,6 +518,16 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
       let running = false
       const step = () => {
         const a = st
+        if (failed) {
+          running = false
+          return
+        }
+        // 끄는 동안은 손가락이 멈춰 있어도 도는 게 정상이라 세지 않는다
+        if (!a.dragging && !frames.frame()) {
+          running = false
+          failOnce('frame loop did not settle')
+          return
+        }
         let moving = false
         if (!a.dragging) {
           if (reducedMotion) {
@@ -565,9 +584,13 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
           }
         }
         if (moving || a.dragging) a.raf = requestAnimationFrame(step)
-        else running = false
+        else {
+          running = false
+          frames.reset()
+        }
       }
       requestFrameRef.current = () => {
+        frames.progress() // 입력·상태 변화 = 진전
         if (running || failed) return
         running = true
         st.raf = requestAnimationFrame(step)
@@ -612,8 +635,8 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
         g.deleteProgram(floorProg)
         // 그리기 버퍼를 바로 놓아 준다 (2D↔3D를 여러 번 바꿔도 GPU 메모리가 쌓이지 않게).
         // StrictMode 재실행 때는 새 ResizeObserver가 크기를 되돌린다.
-        canvas.width = 0
-        canvas.height = 0
+        canvas.width = 1
+        canvas.height = 1
       }
     }
   }, [projects, onFail, reducedMotion])

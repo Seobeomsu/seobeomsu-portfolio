@@ -3,7 +3,7 @@
  * - 넓은 화면·지원 브라우저: 3D 캔버스가 셋 생기지만 WebGL 컨텍스트는 둘만(페이지 예산).
  * - 휴대폰 폭(<768): 모두 2D, 프로젝트 2D 그리드 카드 안에서 맛보기가 열린다.
  */
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
 jest.mock('../../lib/htmlInCanvas', () => {
   const actual = jest.requireActual('../../lib/htmlInCanvas')
@@ -81,9 +81,13 @@ describe('?proto=both, 넓은 화면', () => {
     getContext.mockClear()
   })
 
-  it('히어로·회랑·타임라인 캔버스 셋, 그러나 WebGL 컨텍스트는 둘만', () => {
+  it('히어로·회랑·타임라인 캔버스 셋, 그러나 WebGL 컨텍스트는 둘만 (열 때 만들었다 놓는 일 없음)', async () => {
     const { container, unmount } = render(<Page />)
     expect(container.querySelectorAll('canvas[content="drawable"]')).toHaveLength(3)
+    // 보임 정보가 오기 전(이 jsdom IO는 알리지 않음 → 잠깐 기다린 뒤 등록 순서대로)에는 아무것도 만들지 않는다
+    expect(getContext).not.toHaveBeenCalled()
+    await waitFor(() => expect(getContext).toHaveBeenCalledTimes(2))
+    await new Promise((r) => setTimeout(r, 400))
     expect(getContext).toHaveBeenCalledTimes(2)
     expect(liveGlLabels()).toEqual(['hero', 'gallery'])
     // 회랑 카드에는 맛보기 단추가 있다(시안 A)

@@ -45,6 +45,29 @@ describe('WebGL 예산 — 컨텍스트 나누기', () => {
     expect(glRank({ visible: false, near: false })).toBe(2)
   })
 
+  it('수렴: 나눈 결과를 held로 반영해 다시 나눠도 같다(모든 보임 조합)', () => {
+    const states: [boolean, boolean][] = [
+      [false, false],
+      [false, true],
+      [true, true],
+    ]
+    for (const a of states)
+      for (const b of states)
+        for (const d of states)
+          for (const heldMask of [0, 1, 2, 3, 4, 5, 6, 7]) {
+            const cs = [a, b, d].map(([visible, near], i) =>
+              c(`c${i}`, i, { visible, near, held: ((heldMask >> i) & 1) === 1 }),
+            )
+            const first = allocateContexts(cs)
+            expect(first.size).toBeLessThanOrEqual(MAX_LIVE_CONTEXTS)
+            const again = allocateContexts(cs.map((x) => ({ ...x, held: first.has(x.id) })))
+            expect(again).toEqual(first)
+            // 보이는 것이 둘 이하면 보이는 것은 모두 갖는다
+            const vis = cs.filter((x) => x.visible)
+            if (vis.length <= MAX_LIVE_CONTEXTS) vis.forEach((x) => expect(first.has(x.id)).toBe(true))
+          }
+  })
+
   it('max가 0이면 아무도 못 갖는다', () => {
     expect(allocateContexts([c('a', 1, { visible: true })], 0).size).toBe(0)
   })
