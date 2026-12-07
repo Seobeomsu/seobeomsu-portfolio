@@ -3,6 +3,7 @@ import { Component, useState, useRef, useCallback, useSyncExternalStore, type Re
 import { motion, useInView } from 'framer-motion'
 import type { Project } from '@/data/projects'
 import { useContent } from '@/lib/locale'
+import { detailPath } from '@/lib/detailPath'
 import ProjectModal from '@/components/ui/ProjectModal'
 import SectionHeader from '@/components/ui/SectionHeader'
 import ProjectCardBody, { cardFrameClass } from '@/components/ui/ProjectCardBody'
@@ -61,10 +62,12 @@ class Gallery3DBoundary extends Component<{ onError: (reason: string) => void; c
   }
 }
 
-export default function Projects() {
+/** detailIds: 상세 페이지가 공개된 프로젝트 id (서버 쪽 app/page.tsx가 넘긴다 — 상세 문안을 클라이언트 번들에 싣지 않으려고) */
+export default function Projects({ detailIds = [] }: { detailIds?: string[] }) {
   const [selected, setSelected] = useState<Project | null>(null)
   const { ui, projects } = useContent()
   const t = ui.projects
+  const hrefFor = (id: string) => (detailIds.includes(id) ? detailPath(id) : undefined)
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-100px' })
 
@@ -155,14 +158,16 @@ export default function Projects() {
                   onClick={() => setSelected(project)}
                   className={`group relative cursor-pointer rounded-md p-5 border flex flex-col transition-colors ${cardFrameClass(project)}`}
                 >
-                  <ProjectCardBody project={project} index={i} />
+                  <ProjectCardBody project={project} index={i} detailHref={hrefFor(project.id)} />
                 </motion.div>
               ))}
             </div>
           </div>
         )}
       </section>
-      {selected && <ProjectModal project={selected} onClose={() => setSelected(null)} />}
+      {selected && (
+        <ProjectModal project={selected} onClose={() => setSelected(null)} detailHref={hrefFor(selected.id)} />
+      )}
     </>
   )
 }

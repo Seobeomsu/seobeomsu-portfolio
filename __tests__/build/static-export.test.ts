@@ -10,6 +10,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { allProjects, projects, type Project } from '@/data/projects'
 import { allProjectsEn, projectsEn } from '@/data/en/projects'
+import { detailRouteIds, projectDetails, publishedDetails } from '@/data/projectDetails'
 
 const indexHtml = path.join(process.cwd(), 'out', 'index.html')
 const enIndexHtml = path.join(process.cwd(), 'out', 'en', 'index.html')
@@ -176,4 +177,46 @@ d('SEO · 공유 미리보기 (out/)', () => {
     expect(html).toContain('href="/seobeomsu-portfolio/resume/"')
     expect(html).not.toContain('/resume.pdf')
   })
+})
+
+/**
+ * 프로젝트 상세 페이지 (out/projects/<id>/index.html).
+ * 빌드와 같은 환경변수로 돌린다: 배포 빌드는 `npm run test:build`,
+ * 미리보기(draft 포함) 빌드는 `NEXT_PUBLIC_SHOW_DRAFTS=1 npm run test:build`.
+ */
+d('정적 내보내기 — 프로젝트 상세 (out/projects/<id>/index.html)', () => {
+  const pageOf = (id: string) => path.join(process.cwd(), 'out', 'projects', id, 'index.html')
+  const read = (id: string) => decode(fs.readFileSync(pageOf(id), 'utf8'))
+  const published = new Set(publishedDetails().map((x) => x.id))
+
+  it.each(detailRouteIds())('%s: index.html이 있고 프로젝트 제목이 들어 있다', (id) => {
+    expect(fs.existsSync(pageOf(id))).toBe(true)
+    const title = allProjects.find((p) => p.id === id)!.title
+    expect(read(id)).toContain(title)
+  })
+
+  it.each(projectDetails.map((x) => [x.id, x] as const))('%s: 공개된 상세만 내용·그림이 나가고, 아니면 noindex 준비 중 페이지다', (id, detail) => {
+    const page = read(id)
+    if (published.has(id)) {
+      expect(page).toContain(detail.summary)
+      const figs = detail.design.filter((s) => s.diagram).length
+      expect((page.match(/<svg[^>]*role="img"/g) ?? []).length).toBe(figs)
+      // SVG마다 <title>이 있다
+      expect((page.match(/<svg[^>]*role="img"[^>]*>\s*<title[^>]*>[^<]+<\/title>/g) ?? []).length).toBe(figs)
+    } else {
+      expect(page).not.toContain(detail.summary)
+      expect(page).toContain('준비하고 있습니다')
+      expect(page).toMatch(/<meta name="robots" content="noindex/)
+    }
+  })
+
+  it('홈의 "자세히 보기" 링크는 공개된 상세에만 붙는다', () => {
+    for (const id of detailRouteIds()) {
+      const href = `/seobeomsu-portfolio/projects/${id}/`
+      if (published.has(id)) expect(html).toContain(`href="${href}"`)
+      else expect(html).not.toContain(`href="${href}"`)
+    }
+  })
+
+  const html = hasBuild ? decode(fs.readFileSync(indexHtml, 'utf8')) : ''
 })

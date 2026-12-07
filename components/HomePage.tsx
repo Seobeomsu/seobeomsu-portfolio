@@ -9,6 +9,7 @@ import Contact from '@/components/sections/Contact'
 import { CONTENT, type Locale } from '@/lib/content'
 import { LocaleProvider } from '@/lib/locale'
 import { personJsonLd } from '@/lib/siteMetadata'
+import { publishedDetails } from '@/data/projectDetails'
 
 /** 한 페이지 포트폴리오. 한국어(/)와 영어(/en/)가 같은 구성 요소를 쓰고 문구·데이터만 바뀐다. */
 export default function HomePage({ locale }: { locale: Locale }) {
@@ -27,7 +28,8 @@ export default function HomePage({ locale }: { locale: Locale }) {
         </Suspense>
         <About />
         <Skills />
-        <Projects />
+        {/* 상세 페이지(/projects/<id>/)는 한국어뿐이라 영어판에는 링크를 달지 않는다 */}
+        <Projects detailIds={locale === 'ko' ? publishedDetails().map((d) => d.id) : []} />
         <Experience />
         <Contact />
       </main>
