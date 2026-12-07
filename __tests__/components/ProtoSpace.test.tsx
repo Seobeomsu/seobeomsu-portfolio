@@ -63,12 +63,16 @@ beforeAll(() => {
 afterAll(() => window.history.replaceState({}, '', '/'))
 
 describe('히어로 3D', () => {
-  it('3D일 때도 제목·링크는 캔버스 안의 진짜 HTML이다 (키보드·화면 읽기)', () => {
+  it('3D일 때도 제목·링크는 캔버스 안의 진짜 HTML이다 (키보드·화면 읽기)', async () => {
     getContext.mockClear()
     getContext.mockImplementation(fakeGL)
     const { container } = render(<Hero />)
-    const canvas = container.querySelector('canvas[content="drawable"]')
-    expect(canvas).not.toBeNull()
+    // 3D 코드는 따로 받는 청크라(lib: components/lazyComponent) 잠깐 뒤에 캔버스가 생긴다
+    const canvas = await waitFor(() => {
+      const c = container.querySelector('canvas[content="drawable"]')
+      expect(c).not.toBeNull()
+      return c
+    })
     const h1 = screen.getByRole('heading', { level: 1 })
     expect(canvas!.contains(h1)).toBe(true)
     expect(canvas!.contains(screen.getByRole('link', { name: /프로젝트 보기/ }))).toBe(true)
@@ -79,9 +83,9 @@ describe('히어로 3D', () => {
     getContext.mockClear()
     getContext.mockImplementation(fakeGL)
     const { container } = render(<Hero />)
-    const canvas = container.querySelector('canvas')!
     // 예산(lib/glPool)은 보임 정보가 오거나 잠시 기다린 뒤에 컨텍스트를 만든다
     await waitFor(() => expect(getContext).toHaveBeenCalled())
+    const canvas = container.querySelector('canvas')!
     act(() => {
       canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
     })
@@ -91,8 +95,10 @@ describe('히어로 3D', () => {
   })
 
   it('WebGL2를 못 열면 처음부터 2D', async () => {
+    getContext.mockClear()
     getContext.mockReturnValue(null)
     const { container } = render(<Hero />)
+    await waitFor(() => expect(getContext).toHaveBeenCalled())
     await waitFor(() => expect(container.querySelector('canvas')).toBeNull())
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
   })
@@ -103,9 +109,9 @@ describe('경력 3D', () => {
     getContext.mockClear()
     getContext.mockImplementation(fakeGL)
     const { container } = render(<Experience />)
-    const canvas = container.querySelector('canvas')!
     // 예산(lib/glPool)은 보임 정보가 오거나 잠시 기다린 뒤에 컨텍스트를 만든다
     await waitFor(() => expect(getContext).toHaveBeenCalled())
+    const canvas = container.querySelector('canvas')!
     const items = screen.getAllByRole('listitem')
     expect(items).toHaveLength(experiences.length)
     items.forEach((el) => expect(canvas.contains(el)).toBe(true))

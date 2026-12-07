@@ -14,8 +14,11 @@ import {
   StatusBadge,
   SubCopy,
 } from '@/components/sections/heroParts'
-import HeroSpace from '@/components/space/HeroSpace'
 import { SpaceBoundary, useSpaceMode } from '@/components/space/useSpaceMode'
+import { lazyComponent } from '@/components/lazyComponent'
+
+/** 시안 B 3D 히어로 코드는 켤 때만 받는다 (2D 방문자·첫 화면은 받지 않는다) */
+const HeroSpace = lazyComponent(() => import('@/components/space/HeroSpace'))
 
 /**
  * ?ref= 방문 기록. useSearchParams를 쓰면 Next가 가장 가까운 Suspense까지를 브라우저에서만 그려
@@ -49,11 +52,13 @@ function HeroView() {
     console.warn('[proto-space] 히어로 3D를 끄고 2D로 보여 줍니다:', reason)
     setSpaceFailed(true)
   }, [])
+  // 청크가 올 때까지는 2D 히어로를 그대로 둔다
+  const spaceReady = HeroSpace.useReady(space && !spaceFailed, onSpaceFail)
 
-  if (space && !spaceFailed) {
+  if (spaceReady) {
     return (
       <SpaceBoundary onError={onSpaceFail}>
-        <HeroSpace onFail={onSpaceFail} />
+        <HeroSpace.Component onFail={onSpaceFail} />
       </SpaceBoundary>
     )
   }

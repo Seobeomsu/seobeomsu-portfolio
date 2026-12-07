@@ -17,6 +17,22 @@
   --font-kr: var(--font-plex-kr), var(--font-plex-mono), sans-serif;
 }
 
+/* ── 밝은 테마 (NEXT_PUBLIC_ENABLE_THEME=1 빌드에서만 data-theme이 붙는다 — lib/theme.ts) ──
+   같은 토큰을 밝은 값으로 바꾼다. 어두운 테마는 위 @theme 값 그대로(지금 모습).
+   글자 토큰(fg·fg-dim·muted·signal·amber)은 ink·ink-2 위 대비 4.5:1 이상 — __tests__/lib/theme.test.ts가 이 파일을 읽어 잰다. */
+:root[data-theme="light"] {
+  --color-ink: #f4f6f8;
+  --color-ink-2: #ffffff;
+  --color-line: #dfe5eb;
+  --color-line-2: #c5cfd9;
+  --color-fg: #0e1620;
+  --color-fg-dim: #38475a;
+  --color-muted: #55657a;
+  --color-signal: #08645d;
+  --color-amber: #8a5000;
+  color-scheme: light;
+}
+
 html {
   scroll-behavior: smooth;
 }

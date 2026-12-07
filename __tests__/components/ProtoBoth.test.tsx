@@ -83,7 +83,8 @@ describe('?proto=both, 넓은 화면', () => {
 
   it('히어로·회랑·타임라인 캔버스 셋, 그러나 WebGL 컨텍스트는 둘만 (열 때 만들었다 놓는 일 없음)', async () => {
     const { container, unmount } = render(<Page />)
-    expect(container.querySelectorAll('canvas[content="drawable"]')).toHaveLength(3)
+    // 3D 코드는 따로 받는 청크라 잠깐 뒤에 캔버스가 생긴다
+    await waitFor(() => expect(container.querySelectorAll('canvas[content="drawable"]')).toHaveLength(3))
     // 보임 정보가 오기 전(이 jsdom IO는 알리지 않음 → 잠깐 기다린 뒤 등록 순서대로)에는 아무것도 만들지 않는다
     expect(getContext).not.toHaveBeenCalled()
     await waitFor(() => expect(getContext).toHaveBeenCalledTimes(2))

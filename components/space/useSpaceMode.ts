@@ -8,7 +8,9 @@
  */
 import { Component, useSyncExternalStore, type ReactNode } from 'react'
 import { prefersReducedMotion, supportsHtmlInCanvas } from '@/lib/htmlInCanvas'
-import { spaceProtoEnabled } from '@/lib/blueprintSpace'
+// lib/blueprintSpace(장면 계산)는 3D 청크에만 들어가게 여기서는 부르지 않는다 — 같은 판단(spaceProtoEnabled)을 protoFlags로
+import { parseProtoFlags } from '@/lib/protoFlags'
+import { currentTier } from '@/lib/qualityTierClient'
 
 const REDUCE_Q = '(prefers-reduced-motion: reduce)'
 const WIDE_Q = '(min-width: 768px) and (min-height: 500px)'
@@ -21,7 +23,8 @@ const isWide = () => hasMatchMedia() && window.matchMedia(WIDE_Q).matches
 let canUseCache: boolean | null = null
 const canUseSpaceHere = () => {
   if (canUseCache === null) {
-    canUseCache = spaceProtoEnabled(window.location.search) && supportsHtmlInCanvas()
+    // 화질 단계가 이미 off면(소프트웨어 렌더러·이 세션에서 너무 느렸음) 시도하지 않는다
+    canUseCache = parseProtoFlags(window.location.search).space && supportsHtmlInCanvas() && currentTier() !== 'off'
   }
   return canUseCache
 }

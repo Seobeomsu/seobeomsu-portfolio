@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { LOCALES, LOCALE_HOME } from '@/lib/content'
 import { useContent } from '@/lib/locale'
 import { enEnabled } from '@/lib/site'
+import ThemeToggle from '@/components/ThemeToggle'
 
 export default function Nav() {
   const [scrolled, setScrolled] = useState(false)
@@ -39,6 +40,8 @@ export default function Nav() {
       </ul>
 
       <div className="flex items-center gap-3 font-mono text-[12.5px]">
+        {/* 테마 고르기: NEXT_PUBLIC_ENABLE_THEME=1 빌드에서만 보인다 */}
+        <ThemeToggle />
         {/* 언어 전환: /(한국어) ↔ /en/(영어). root layout이 달라 이동하면 페이지를 새로 불러온다 */}
         {showLanguageSwitch && (
           <div role="group" aria-label={ui.nav.languageLabel} className="flex border border-line-2 rounded-sm overflow-hidden text-[11px]">
