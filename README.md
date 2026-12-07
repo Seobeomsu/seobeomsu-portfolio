@@ -82,6 +82,7 @@ components/sections/    Hero · About · Skills · Projects · Experience · Con
   ProjectsGallery3D.tsx 3D 회랑 (HTML-in-Canvas + WebGL2)
 components/ui/          ProjectCardBody(2D·3D 공용 카드), ProjectModal(상세 대화상자)
 app/(ko)/projects/[id]/ 프로젝트 상세 페이지 (한국어만, generateStaticParams로 정적 생성)
+components/ProjectDetailBody.tsx  상세 본문 — 한눈에(무엇/내 역할/결과) → 문제 → 해결 → 결과, 초안에서만 TODO(확인 필요) 표시
 components/project-diagrams/  상세 페이지의 손그림 SVG 설계도 (currentColor·CSS 변수, <title>/<desc>)
 data/                   projects · projectDetails · experience · skills · ui(고정 문구) — 화면 문구는 여기만 고치면 된다
 data/en/                영어판 초안(DRAFT, 사용자 검토 전) — 한국어 문구를 고치면 같이 고친다
@@ -123,6 +124,8 @@ types/html-in-canvas.d.ts  HTML-in-Canvas 타입 보강 (모두 optional)
 - 프로젝트 설명은 저장소 코드와 라이브 사이트에서 확인한 사실만 쓴다. 확인이 안 된 값은 `TODO(확인 필요)`로 남긴다.
 - 공개 저장소다. 비밀값·운영 정보·새 개인 연락처는 넣지 않는다.
 - 사용자 확인 전 문안은 `draft: true` — 배포 빌드에서 빠지고, 화면에 '임시' 표시가 붙는다.
+- 카드와 상세 페이지가 어긋나는 곳은 `docs/detail-conflicts.md`에 모은다(카드는 주인이 정할 때까지 그대로).
+- 이력서 인쇄(A4 두 쪽) 확인 순서: `docs/resume-print-check.md`.
 
 ## CI·배포
 
