@@ -5,6 +5,7 @@
  * 월드 단위: 패널 CSS 1px = PX (lib/coverflow와 같음). y는 위, z는 화면 밖(카메라 쪽).
  */
 import { PX } from '@/lib/coverflow'
+import { parseProtoFlags } from '@/lib/protoFlags'
 import { type Mat4, mul, rotationX, rotationY, scaling, translation } from '@/lib/mat4'
 
 export { PX }
@@ -56,14 +57,9 @@ export const easeInOut = (t: number) => {
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2
 }
 
-/** ?proto=space 일 때만 시안을 켠다. ?no3d 가 같이 있으면 끈다. */
+/** ?proto=space(또는 both) 일 때만 시안을 켠다. ?no3d 가 같이 있으면 끈다. */
 export function spaceProtoEnabled(search: string): boolean {
-  try {
-    const q = new URLSearchParams(search)
-    return q.get('proto') === 'space' && !q.has('no3d')
-  } catch {
-    return false
-  }
+  return parseProtoFlags(search).space
 }
 
 /**
@@ -223,10 +219,35 @@ export interface SceneInput {
   sizes: PanelSize[]
 }
 
-/** 히어로 카메라. 진행도가 커질수록 앞·아래로 다가가 정면(평평)에서 멈춘다 */
+/** 히어로 붙박이 구간 길이: 화면 높이 + 화면 높이 × 이만큼 (HeroSpace의 section 높이와 같다) */
+export const HERO_TRACK_EXTRA = 0.85
+
+/**
+ * 붙박이 진행도 가운데 평평해지기까지 쓰는 몫. 나머지(0.8..1)는 '넘겨주기' 구간:
+ * 평평해진 판이 점점 빨라지며 화면 위로 올라가, 붙박이가 풀리는 순간(진행도 1) 스크롤 1px당 정확히 1px로 움직인다.
+ * → 풀린 뒤 페이지 스크롤과 위치·속도가 모두 이어져 '툭' 끊기지 않는다.
+ */
+export const HERO_FLAT_AT = 0.8
+
+/** 붙박이 진행도 → 평평해지기 진행도 0..1 */
+export const heroFlatten = (progress: number) => clamp01(clamp01(progress) / HERO_FLAT_AT)
+
+/**
+ * 넘겨주기 구간에서 판이 화면 위로 올라간 거리(CSS px).
+ * u = 넘겨주기 진행도, 거리 = travel·(1−FLAT_AT)·u²/2 → 스크롤 1px당 속도 u: 시작 0, 끝 1.
+ */
+export function heroHandoffPx(progress: number, travelPx: number) {
+  const u = clamp01((clamp01(progress) - HERO_FLAT_AT) / (1 - HERO_FLAT_AT))
+  return (Math.max(0, travelPx) * (1 - HERO_FLAT_AT) * u * u) / 2
+}
+
+/** 카메라를 향한 평면에서 화면 CSS 1px이 몇 월드 단위인가 */
+export const worldPerCssPx = (dist: number, cssH: number, fov: number) => (2 * dist * Math.tan(fov / 2)) / Math.max(1, cssH)
+
+/** 히어로 카메라. 진행도가 커질수록 앞·아래로 다가가 정면(평평)에서 멈추고, 끝에서 판을 페이지 스크롤에 넘겨준다 */
 export function heroCamera(input: SceneInput): CameraPose {
   const { cssW, cssH, sizes } = input
-  const t = easeInOut(input.progress)
+  const t = easeInOut(heroFlatten(input.progress))
   const aspect = cssW / Math.max(1, cssH)
   const flat = heroFlatLayout(sizes)
   const flatCy = heroFlatCenterY(sizes)
@@ -249,25 +270,29 @@ export function heroCamera(input: SceneInput): CameraPose {
   const yaw = lerp(-0.14, 0, t) + clampUnit(input.px) * 0.12 * tilt
   const elev = lerp(0.4, 0, t) + clampUnit(input.py) * 0.06 * tilt
   const dist = lerp(standDist, flatDist, t)
+  // 넘겨주기: 카메라를 내리면 판이 그만큼 화면 위로 올라간다 (붙박이 길이 = 화면 높이 × HERO_TRACK_EXTRA)
+  const drop = heroHandoffPx(input.progress, cssH * HERO_TRACK_EXTRA) * worldPerCssPx(dist, cssH, SPACE_FOV)
+  target[1] -= drop
   return { eye: orbitEye(target, dist, yaw, elev), target }
 }
 
 const clampUnit = (v: number) => (Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0)
 
 export function heroScene(input: SceneInput): SceneFrame {
-  const t = easeInOut(input.progress)
+  const f = heroFlatten(input.progress)
+  const t = easeInOut(f)
   const stand = heroStandingPoses(input.sizes)
   const flat = heroFlatPoses(input.sizes)
   return {
     camera: heroCamera(input),
     poses: stand.map((s, i) => lerpPose(s, flat[i], t)),
-    floorAlpha: 1 - smoothstep(0.45, 0.95, input.progress),
+    floorAlpha: 1 - smoothstep(0.45, 0.95, f),
     line: null,
   }
 }
 
-/** 평평해질 즈음 2D 설계도 격자(배경)를 다시 보이게 하는 진하기 */
-export const heroBackdropAlpha = (progress: number) => smoothstep(0.55, 1, progress)
+/** 평평해질 즈음 2D 설계도 격자(배경)를 다시 보이게 하는 진하기 (평평해지면 다 보임) */
+export const heroBackdropAlpha = (progress: number) => smoothstep(0.55, 1, heroFlatten(progress))
 
 // ── 경력 타임라인 ────────────────────────────────────────────
 

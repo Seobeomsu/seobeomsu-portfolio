@@ -23,13 +23,14 @@ import {
   HERO_MAIN_W,
   HERO_METRICS_W,
   HERO_STACK_W,
+  HERO_TRACK_EXTRA,
   heroBackdropAlpha,
   heroScene,
   stickyProgress,
 } from '@/lib/blueprintSpace'
 
-/** 붙박이 구간 길이: 화면 높이 + 이만큼 스크롤하는 동안 카메라가 움직인다 */
-const TRACK_EXTRA_VH = 85
+/** 붙박이 구간 길이: 화면 높이 + 이만큼 스크롤하는 동안 카메라가 움직인다 (장면 계산과 같은 값) */
+const TRACK_EXTRA_VH = HERO_TRACK_EXTRA * 100
 
 const panelFrame = 'rounded-md border border-line-2 bg-ink-2 shadow-[0_0_0_1px_rgba(62,224,208,0.06)]'
 
@@ -131,6 +132,7 @@ export default function HeroSpace({ onFail }: { onFail: (reason: string) => void
         <CornerMark pos="tl" /><CornerMark pos="tr" /><CornerMark pos="bl" /><CornerMark pos="br" />
 
         <SpaceCanvas
+          label="hero"
           panels={panels}
           scene={heroScene}
           progressOf={progressOf}

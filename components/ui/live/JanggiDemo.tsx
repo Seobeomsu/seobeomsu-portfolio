@@ -20,10 +20,11 @@ import {
   type Piece,
   type Pos,
 } from '@/lib/janggiMoves'
-import { BTN_QUIET, DemoHeader, NOTE, type DemoProps } from './shared'
+import { BTN_QUIET, DemoHeader, NOTE, TAP_MIN, type DemoProps } from './shared'
 
-const CELL = 20
-const M = 11
+// 줄 간격 = 누르는 자리 크기(24px): 말·점 단추가 서로 겹치지 않고 각각 24×24 (터치·WCAG 2.5.8)
+const CELL = TAP_MIN
+const M = 12
 const W = CELL * (FILES - 1) + M * 2
 const H = CELL * (RANKS - 1) + M * 2
 const px = (i: number) => M + i * CELL
@@ -103,7 +104,7 @@ export function JanggiDemo({ project, tabIndex }: Omit<DemoProps, 'animate'>) {
             aria-label={p ? `잡기: ${pieceName(p)} (${posName([x, y])})` : `여기로 옮기기: ${posName([x, y])}`}
             onClick={() => moveTo([x, y])}
             style={style}
-            className={`${at0} w-[22px] h-[22px] rounded-full ${p ? 'ring-2 ring-amber' : ''} focus-visible:ring-2 focus-visible:ring-signal`}
+            className={`${at0} w-6 h-6 rounded-full ${p ? 'ring-2 ring-amber' : ''} focus-visible:ring-2 focus-visible:ring-signal`}
           >
             {disc ?? <span aria-hidden className="w-[8px] h-[8px] rounded-full bg-amber/90" />}
           </button>,
@@ -118,7 +119,7 @@ export function JanggiDemo({ project, tabIndex }: Omit<DemoProps, 'animate'>) {
             aria-label={`${pieceName(p)} (${posName([x, y])})`}
             onClick={() => select([x, y])}
             style={style}
-            className={`${at0} w-[22px] h-[22px] rounded-full ${isSel ? 'ring-2 ring-amber bg-amber/20' : 'hover:ring-1 hover:ring-signal/60'} focus-visible:ring-2 focus-visible:ring-signal`}
+            className={`${at0} w-6 h-6 rounded-full ${isSel ? 'ring-2 ring-amber bg-amber/20' : 'ring-1 ring-signal/25 hover:ring-signal/60'} focus-visible:ring-2 focus-visible:ring-signal`}
           >
             {disc}
           </button>,
@@ -136,7 +137,8 @@ export function JanggiDemo({ project, tabIndex }: Omit<DemoProps, 'animate'>) {
   return (
     <>
       <DemoHeader title="차·마 행마 보기" sub="차나 마를 누르면 갈 수 있는 곳이 점으로 보여요. 점을 누르면 옮겨요." />
-      <div className="flex gap-3 items-start">
+      {/* 좁은 카드(휴대폰 2D)에서는 설명·단추가 판 아래로 내려간다 */}
+      <div className="flex flex-wrap gap-2 items-start">
         <div role="group" aria-label="장기판 (차·마만 움직일 수 있어요)" className="relative shrink-0" style={{ width: W, height: H }}>
           <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} aria-hidden className="absolute inset-0">
             <rect x={0} y={0} width={W} height={H} rx={3} fill="#1a1712" />
@@ -157,7 +159,7 @@ export function JanggiDemo({ project, tabIndex }: Omit<DemoProps, 'animate'>) {
           </svg>
           {cells}
         </div>
-        <div className="flex flex-col gap-2 min-w-0 pt-0.5">
+        <div className="flex flex-col gap-2 min-w-[72px] flex-1 pt-0.5">
           <p className="text-[11px] text-fg-dim leading-snug min-h-[4.5em]" aria-live="polite">
             {msg}
           </p>

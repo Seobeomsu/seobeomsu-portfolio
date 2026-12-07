@@ -98,10 +98,29 @@ describe('?proto=live 일 때 (2D 그리드)', () => {
     expect(within(demo).getByText(/총액을 숫자로/)).toBeInTheDocument()
   })
 
-  it('별도리: 다음 단추로 시나리오 단계를 넘기고, 별을 누르면 이름이 보인다', () => {
+  it('별도리(기본 ?proto=live): 끌기 별지도 대신 단계 도식 — 다음 단추로 시나리오를 넘긴다', () => {
+    render(<Projects />)
+    const demo = openDemo('byeoldori')
+    // 알려진 멈춤 문제 때문에 별지도(role=application)는 나오지 않는다
+    expect(within(demo).queryByRole('application')).toBeNull()
+    expect(within(demo).getByRole('img', { name: /북두칠성 도식/ })).toBeInTheDocument()
+    expect(within(demo).getByText('1 / 6')).toBeInTheDocument()
+    const next = within(demo).getByRole('button', { name: /다음/ })
+    for (let i = 0; i < 10; i++) fireEvent.click(next)
+    expect(within(demo).getByText('6 / 6')).toBeInTheDocument()
+    expect(within(demo).getByText('북극성! 북쪽 하늘의 길잡이예요.')).toBeInTheDocument()
+    expect(within(demo).getByText('북극성')).toBeInTheDocument()
+    fireEvent.click(within(demo).getByRole('button', { name: '처음으로' }))
+    expect(within(demo).getByText('1 / 6')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('별도리(?proto=live,starmap): 별지도에서 별을 누르면 이름이 보이고, 다음 단추로 단계를 넘긴다', () => {
+    window.history.replaceState({}, '', '/?proto=live,starmap')
     const p = byId('byeoldori')
     render(<Projects />)
     const demo = openDemo('byeoldori')
+    expect(within(demo).getByRole('application')).toBeInTheDocument()
     expect(within(demo).getByText('1 / 6')).toBeInTheDocument()
     const dubhe = demo.querySelector('[data-star="dubhe"]')!
     fireEvent.click(dubhe)

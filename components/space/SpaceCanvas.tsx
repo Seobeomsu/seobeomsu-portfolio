@@ -7,10 +7,14 @@
  * - 스크롤·포인터로 장면이 바뀔 때만, 그리고 화면에 보일 때만(IntersectionObserver) 다시 그린다.
  * - 그리기 버퍼는 lib/coverflow의 backingScale 상한(최대 2배·4백만 픽셀)을 따른다.
  * - 실패(WebGL2 없음, 설정·그리기 중 예외, 컨텍스트 손실, 보였는데 2.5초 안에 첫 그림 없음) → onFail.
+ * - 컨텍스트는 페이지 예산(lib/glPool: 최대 2개) 안에서만 갖는다. 밀려나면 놓고, 다시 가까워지면 되살린다.
+ * - 첫 그림이 나올 때까지는 캔버스 위를 배경색 막(veil)으로 덮었다가 걷는다(2D → 3D로 바뀔 때 빈 화면이 번쩍이지 않게).
+ *   막은 캔버스 밖의 형제 요소라 텍스처를 다시 올리지 않는다. 부모는 position:relative여야 한다.
  * 장면(카메라·패널 놓임새)은 lib/blueprintSpace의 순수 함수가 정한다.
  */
 import { useEffect, useRef, type HTMLAttributes, type ReactNode } from 'react'
 import { backingScale } from '@/lib/coverflow'
+import { leaseGl, type GlLease } from '@/lib/glPool'
 import {
   FLOOR_Y,
   SPACE_FOV,
@@ -32,6 +36,8 @@ export interface SpacePanel {
 }
 
 interface Props {
+  /** 페이지 WebGL 예산 로그에 쓰는 이름 */
+  label: string
   panels: SpacePanel[]
   /** 진행도·포인터·크기 → 카메라와 패널 놓임새 (모듈 수준 함수나 useCallback으로 고정) */
   scene: (input: SceneInput) => SceneFrame
@@ -168,8 +174,9 @@ interface TexInfo {
   geomKey: string
 }
 
-export default function SpaceCanvas({ panels, scene, progressOf, onProgress, onFail, className }: Props) {
+export default function SpaceCanvas({ label, panels, scene, progressOf, onProgress, onFail, className }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const veilRef = useRef<HTMLDivElement>(null)
   const panelRefs = useRef<(HTMLDivElement | null)[]>([])
   const widthsKey = panels.map((p) => p.width).join(',')
 
@@ -187,32 +194,25 @@ export default function SpaceCanvas({ panels, scene, progressOf, onProgress, onF
       onFail(why)
     }
 
-    let gl: WebGL2RenderingContext | null = null
-    try {
-      gl = canvas.getContext('webgl2', {
-        alpha: true,
-        premultipliedAlpha: true,
-        antialias: window.devicePixelRatio < 2,
-        depth: false,
-        powerPreference: 'low-power',
-      })
-    } catch {
-      gl = null
-    }
-    if (!gl || typeof gl.texElementSubImage2D !== 'function') {
-      failOnce('webgl2 or texElementSubImage2D unavailable')
-      return
-    }
-
-    let cleanup: () => void = () => {}
-    try {
-      cleanup = setup(gl, canvas)
-    } catch (e) {
-      failOnce(String(e))
-    }
+    // 컨텍스트는 페이지 예산(lib/glPool, 최대 2개) 안에서만 갖는다. 밀려나면 setup의 정리 함수가 불리고 컨텍스트를 놓는다.
+    let reportTo: GlLease | null = null
+    const lease = leaseGl(canvas, {
+      label,
+      create: (c) =>
+        c.getContext('webgl2', {
+          alpha: true,
+          premultipliedAlpha: true,
+          antialias: window.devicePixelRatio < 2,
+          depth: false,
+          powerPreference: 'low-power',
+        }),
+      start: (g) => setup(g, canvas),
+      onFail: failOnce,
+    })
+    reportTo = lease
     return () => {
       disposed = true
-      cleanup()
+      lease.dispose()
     }
 
     function setup(g: WebGL2RenderingContext, canvas: HTMLCanvasElement) {
@@ -397,6 +397,12 @@ export default function SpaceCanvas({ panels, scene, progressOf, onProgress, onF
             }
           }
           draw()
+          const veil = veilRef.current
+          if (veil && veil.style.opacity !== '0' && texs.every((t) => t.ready)) veil.style.opacity = '0'
+          reportTo?.report(
+            texs.map((t) => ({ w: t.w, h: t.h, mip: t.mipFresh })),
+            { w: canvas.width, h: canvas.height, msaa: window.devicePixelRatio < 2 },
+          )
         } catch (e) {
           failOnce(String(e))
         }
@@ -515,9 +521,10 @@ export default function SpaceCanvas({ panels, scene, progressOf, onProgress, onF
         canvas.height = 0
       }
     }
-  }, [widthsKey, scene, progressOf, onProgress, onFail])
+  }, [label, widthsKey, scene, progressOf, onProgress, onFail])
 
   return (
+    <>
     <canvas ref={canvasRef} content="drawable" className={className}>
       {panels.map((p, i) => (
         <div
@@ -534,5 +541,13 @@ export default function SpaceCanvas({ panels, scene, progressOf, onProgress, onF
         </div>
       ))}
     </canvas>
+    <div
+      ref={veilRef}
+      aria-hidden
+      data-space-veil=""
+      className="pointer-events-none absolute inset-0 bg-ink transition-opacity duration-500 ease-out motion-reduce:transition-none"
+      style={{ opacity: 1 }}
+    />
+    </>
   )
 }

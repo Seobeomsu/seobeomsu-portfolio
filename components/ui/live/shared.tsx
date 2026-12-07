@@ -26,8 +26,11 @@ export function DemoHeader({ title, sub }: { title: string; sub: string }) {
 
 export const NOTE = 'text-[10px] text-muted leading-snug mt-auto pt-2'
 
+/** 맛보기 안 누르는 대상의 최소 크기(CSS px). 터치·WCAG 2.5.8 기준 — 단추는 min-h-6(24px)으로 맞춘다 */
+export const TAP_MIN = 24
+
 export const BTN =
-  'font-mono text-[11px] border px-2.5 py-1 rounded-sm transition-colors aria-disabled:opacity-30 aria-disabled:pointer-events-none'
+  'inline-flex items-center justify-center gap-1 min-h-6 min-w-6 font-mono text-[11px] border px-2.5 py-1 rounded-sm transition-colors aria-disabled:opacity-30 aria-disabled:pointer-events-none'
 export const BTN_QUIET = `${BTN} text-fg-dim border-line-2 hover:border-signal/40 hover:text-signal`
 export const BTN_SIGNAL = `${BTN} text-signal border-signal/30 hover:bg-signal/10`
 
@@ -77,7 +80,7 @@ export function Toggle<T extends string>({
           tabIndex={tabIndex}
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`font-mono text-[11px] px-2.5 py-1 transition-colors ${
+          className={`min-h-6 font-mono text-[11px] px-2.5 py-1 transition-colors ${
             value === o.value ? 'bg-signal/15 text-signal' : 'text-fg-dim hover:text-signal'
           }`}
         >

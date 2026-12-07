@@ -126,7 +126,7 @@ export function StarMapDemo({ animate, tabIndex }: Omit<DemoProps, 'project'>) {
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         onLostPointerCapture={endDrag}
-        style={{ touchAction: 'none' }}
+        style={{ touchAction: 'pinch-zoom' }}
         className="w-full h-auto rounded-sm border border-line-2 bg-[#05080d] cursor-grab active:cursor-grabbing select-none outline-none focus-visible:border-signal/70"
       >
         {BG_STARS.map((s, i) => {
@@ -172,7 +172,8 @@ export function StarMapDemo({ animate, tabIndex }: Omit<DemoProps, 'project'>) {
                 pick(s.id)
               }}
             >
-              <circle cx={p.x} cy={p.y} r={11} fill="transparent" />
+              {/* 누르는 자리: 지름 24(그림 단위) — 카드 폭에서 24px 이상 */}
+              <circle cx={p.x} cy={p.y} r={12} fill="transparent" />
               {isFocus && <circle cx={p.x} cy={p.y} r={r + 5} fill="none" stroke="#ffb64d" strokeWidth={1} />}
               {isPicked && <circle cx={p.x} cy={p.y} r={r + 4} fill="none" stroke="#3ee0d0" strokeWidth={1} />}
               <circle cx={p.x} cy={p.y} r={r} fill={lit ? '#e7edf3' : '#9fb0c0'} opacity={lit || isFocus || isPicked ? 1 : 0.55} />

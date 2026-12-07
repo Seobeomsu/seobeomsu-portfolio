@@ -61,8 +61,9 @@ export default function ExperienceSpace({
   )
 
   return (
-    <div role="list" aria-label="경력·학력 타임라인 (시간순)" className="-mx-6 sm:-mx-10 lg:-mx-20">
+    <div role="list" aria-label="경력·학력 타임라인 (시간순)" className="relative -mx-6 sm:-mx-10 lg:-mx-20">
       <SpaceCanvas
+        label="timeline"
         panels={panels}
         scene={scene}
         progressOf={progressOf}

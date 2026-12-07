@@ -7,6 +7,10 @@
  * - updateElementGeometry로 각 카드가 화면 어디에 그려졌는지 알려 주므로
  *   링크 클릭·탭 키 이동·화면 읽기 프로그램이 3D 위치 그대로 동작한다.
  * - 움직일 때만 다시 그린다(멈춰 있으면 GPU를 쓰지 않음). 그리기 버퍼는 최대 2배·4백만 픽셀.
+ * - 컨텍스트는 페이지 WebGL 예산(lib/glPool, 최대 2개) 안에서만 갖는다(?proto=both에서 화면에서 먼 캔버스는 놓는다).
+ * - 시안 A: 맛보기를 열고 닫으면 카드가 뒤집히며(FLIP_MS) 내용이 바뀌고, 카메라가 가운데 카드 정면(1:1)으로 다가간다.
+ *   움직임 줄이기에서는 둘 다 즉시.
+ * - 터치: 가로로 끌면 넘기기, 세로로 움직이면 끌기를 놓아 페이지 스크롤(touch-action: pan-y pinch-zoom). 시차는 마우스만.
  * - 무엇이든 실패하면(설정 중 예외, 컨텍스트 손실, 2.5초 안에 첫 그림이 안 나옴) onFail →
  *   부모가 기존 2D 그리드로 바꾼다.
  */
@@ -19,14 +23,18 @@ import {
   CARD_H,
   CARD_W,
   CARD_Y,
+  FLIP_MS,
   FLOOR_Y,
   FOV,
   PX,
   backingScale,
-  cameraDistance,
   clampIndex,
+  flipAngle,
+  galleryCamera,
   placement,
+  sideAlphaForFocus,
 } from '@/lib/coverflow'
+import { leaseGl, type GlLease } from '@/lib/glPool'
 import { type Mat4, lookAt, mul, perspective, rotationY, scaling, translation, viewport } from '@/lib/mat4'
 
 interface Props {
@@ -194,9 +202,15 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
     dragging: false,
     dragMoved: false,
     dragStartX: 0,
+    dragStartY: 0,
     dragStartCurrent: 0,
     dragEndAt: -Infinity,
     raf: 0,
+    // 맛보기 쏠림(카메라) 목표·현재 0..1
+    focusTarget: 0,
+    focus: 0,
+    // 카드 뒤집기: 어느 카드, 시작 시각, 가운데(내용 바꾸기)를 지났는지, 그때 할 일
+    flip: null as null | { card: number; start: number; swapped: boolean; swap: () => void },
   })
   const requestFrameRef = useRef<() => void>(() => {})
 
@@ -208,8 +222,12 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
       const a = anim.current
       a.target = idx
       a.dirty = true
-      // 다른 카드로 넘어가면 열려 있던 맛보기를 닫는다(가운데가 아닌 카드는 움직이지 않게)
-      if (idx !== activeRef.current) setDemoOpen(null)
+      // 다른 카드로 넘어가면 열려 있던 맛보기를 닫는다(가운데가 아닌 카드는 움직이지 않게). 뒤집기·쏠림도 바로 끝낸다
+      if (idx !== activeRef.current) {
+        setDemoOpen(null)
+        a.flip = null
+        a.focusTarget = 0
+      }
       activeRef.current = idx
       setActive(idx)
       if (reducedMotion) a.current = idx
@@ -221,6 +239,49 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
     },
     [n, reducedMotion],
   )
+
+  const demoOpenRef = useRef<string | null>(null)
+  useEffect(() => {
+    demoOpenRef.current = demoOpen
+    // 닫힌 경로가 어디든(다른 카드로 넘김 등) 카메라 쏠림은 맛보기 상태를 따른다
+    const a = anim.current
+    if (!a.flip) a.focusTarget = demoOpen ? 1 : 0
+    if (reducedMotion) a.focus = a.focusTarget
+    a.dirty = true
+    requestFrameRef.current()
+  }, [demoOpen, reducedMotion])
+
+  /** 맛보기 열기·닫기: 카드를 뒤집어 옆면일 때 내용을 바꾸고, 카메라를 가운데 카드로 쏠리게(움직임 줄이기면 즉시) */
+  const toggleDemo = useCallback(
+    (i: number, id: string) => {
+      if (i !== activeRef.current) return
+      const a = anim.current
+      if (a.flip && !a.flip.swapped) return // 뒤집는 중 두 번 누름은 무시
+      const opening = demoOpenRef.current !== id
+      const swap = () => setDemoOpen(opening ? id : null)
+      a.focusTarget = opening ? 1 : 0
+      if (reducedMotion) {
+        a.flip = null
+        a.focus = a.focusTarget
+        swap()
+        return
+      }
+      const flip = { card: i, start: performance.now(), swapped: false, swap }
+      a.flip = flip
+      a.dirty = true
+      requestFrameRef.current()
+      // 그리기가 멈춰 있어도(컨텍스트를 놓은 상태 등) 내용은 반드시 바뀌게
+      window.setTimeout(() => {
+        if (!flip.swapped) {
+          flip.swapped = true
+          swap()
+        }
+        if (a.flip === flip && !glRunningRef.current) a.flip = null
+      }, FLIP_MS / 2 + 120)
+    },
+    [reducedMotion],
+  )
+  const glRunningRef = useRef(false)
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -243,34 +304,25 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
       onFail(why)
     }
 
-    let gl: WebGL2RenderingContext | null = null
-    try {
-      gl = canvas.getContext('webgl2', {
-        alpha: true,
-        premultipliedAlpha: true,
-        antialias: window.devicePixelRatio < 2,
-        depth: false,
-        powerPreference: 'low-power',
-      })
-    } catch {
-      gl = null
-    }
-    if (!gl || typeof gl.texElementSubImage2D !== 'function') {
-      failOnce('webgl2 or texElementSubImage2D unavailable')
-      return
-    }
-    const g = gl
-
-    // 이 아래 설정 중 무엇이든 예외가 나면 2D로 (React 루트가 통째로 내려가지 않게)
-    let cleanup: () => void = () => {}
-    try {
-      cleanup = setup(g, canvas)
-    } catch (e) {
-      failOnce(String(e))
-    }
+    // 컨텍스트는 페이지 예산(lib/glPool, 최대 2개) 안에서만. 설정 중 예외는 onFail → 2D (React 루트가 통째로 내려가지 않게)
+    let reportTo: GlLease | null = null
+    const lease = leaseGl(canvas, {
+      label: 'gallery',
+      create: (c) =>
+        c.getContext('webgl2', {
+          alpha: true,
+          premultipliedAlpha: true,
+          antialias: window.devicePixelRatio < 2,
+          depth: false,
+          powerPreference: 'low-power',
+        }),
+      start: (g) => setup(g, canvas),
+      onFail: failOnce,
+    })
+    reportTo = lease
     return () => {
       disposed = true
-      cleanup()
+      lease.dispose()
     }
 
     function setup(g: WebGL2RenderingContext, canvas: HTMLCanvasElement) {
@@ -354,10 +406,12 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
         g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA)
 
         const aspect = cssW / Math.max(1, cssH)
-        const dist = cameraDistance(aspect)
-        const eye: [number, number, number] = [a.cx * 0.7, 0.55 + a.cy * 0.35, dist]
+        const cam = galleryCamera(aspect, cssH, a.cx, a.cy, a.focus)
         const proj = perspective(FOV, aspect, 0.1, 100)
-        const view = lookAt(eye, [a.cx * 0.25, 0.05, 0], [0, 1, 0])
+        const view = lookAt(cam.eye, cam.target, [0, 1, 0])
+        const sideAlpha = sideAlphaForFocus(a.focus)
+        const flip = a.flip
+        const flipRot = flip ? flipAngle((performance.now() - flip.start) / FLIP_MS) : 0
         const vp = mul(proj, view)
         const toCss = viewport(cssW, cssH)
 
@@ -394,12 +448,14 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
               g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR)
               tx.mipDirty = false
             }
-            let model = mul(translation(p.x, CARD_Y, p.z), rotationY(p.rot), ELEM_TO_LOCAL)
+            const rot = p.rot + (flip && flip.card === i ? flipRot : 0)
+            let model = mul(translation(p.x, CARD_Y, p.z), rotationY(rot), ELEM_TO_LOCAL)
             if (pass === 'reflect') model = mul(MIRROR, model)
             else models[i] = model
             g.uniformMatrix4fv(uCard.mvp, false, mul(vp, model, UNIT_TO_ELEM))
             g.uniform1f(uCard.dim, p.dim)
-            g.uniform1f(uCard.alpha, p.alpha)
+            // 맛보기에 쏠리면 옆 카드는 흐리게 (가운데에서 한 장 이상 떨어진 만큼)
+            g.uniform1f(uCard.alpha, p.alpha * (1 + (sideAlpha - 1) * Math.min(Math.abs(d), 1)))
             g.drawArrays(g.TRIANGLE_STRIP, 0, 4)
           }
         }
@@ -439,6 +495,10 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
             }
           }
           draw()
+          reportTo?.report(
+            texs.map((t) => ({ w: t.w, h: t.h, mip: !t.mipDirty && t.ready })),
+            { w: canvas.width, h: canvas.height, msaa: window.devicePixelRatio < 2 },
+          )
         } catch (e) {
           failOnce(String(e))
         }
@@ -471,6 +531,29 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
           a.cy += (a.py - a.cy) * 0.08
           if (Math.abs(a.px - a.cx) > 0.001 || Math.abs(a.py - a.cy) > 0.001) moving = true
         }
+        // 맛보기 쏠림: 카메라를 부드럽게 (움직임 줄이기면 즉시)
+        const df = a.focusTarget - a.focus
+        if (reducedMotion || Math.abs(df) < 0.002) {
+          if (a.focus !== a.focusTarget) {
+            a.focus = a.focusTarget
+            a.dirty = true
+          }
+        } else {
+          a.focus += df * 0.14
+          moving = true
+        }
+        // 카드 뒤집기: 옆면(가운데)을 지날 때 내용을 바꾸고, 끝나면 멈춘다
+        if (a.flip) {
+          const t = (performance.now() - a.flip.start) / FLIP_MS
+          if (t >= 0.5 && !a.flip.swapped) {
+            a.flip.swapped = true
+            a.flip.swap()
+          }
+          if (t >= 1) {
+            a.flip = null
+            a.dirty = true
+          } else moving = true
+        }
         if (moving || a.dirty) {
           a.dirty = false
           try {
@@ -489,6 +572,7 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
         running = true
         st.raf = requestAnimationFrame(step)
       }
+      glRunningRef.current = true
 
       const onLost = (e: Event) => {
         e.preventDefault()
@@ -513,6 +597,7 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
         cancelAnimationFrame(st.raf)
         running = false
         requestFrameRef.current = () => {}
+        glRunningRef.current = false
         clearTimeout(watchdog)
         io.disconnect()
         ro.disconnect()
@@ -536,13 +621,21 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
   // ── 입력 ──────────────────────────────────────────────────────
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const a = anim.current
-    if (!reducedMotion) {
+    // 시차는 마우스만 (터치로 끄는 동안 카메라가 같이 흔들리지 않게)
+    const mouse = e.pointerType === 'mouse'
+    if (!reducedMotion && mouse) {
       const rect = e.currentTarget.getBoundingClientRect()
       a.px = ((e.clientX - rect.left) / rect.width - 0.5) * 2
       a.py = ((e.clientY - rect.top) / rect.height - 0.5) * -2
     }
     if (a.dragging) {
       const dx = e.clientX - a.dragStartX
+      const dy = e.clientY - a.dragStartY
+      // 터치·펜: 가로보다 세로로 먼저 움직이면 넘기기가 아니라 페이지 스크롤 → 끌기를 놓는다
+      if (!a.dragMoved && !mouse && Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) {
+        a.dragging = false
+        return
+      }
       if (!a.dragMoved && Math.abs(dx) > 8) {
         a.dragMoved = true
         // 실제로 끌기 시작한 뒤에만 포인터를 붙잡는다(누르자마자 잡으면 카드 클릭이 캔버스로 가 버림)
@@ -560,7 +653,7 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
         }
       }
     }
-    if (!reducedMotion || a.dragging) requestFrameRef.current()
+    if ((!reducedMotion && mouse) || a.dragging) requestFrameRef.current()
   }
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return
@@ -568,6 +661,7 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
     a.dragging = true
     a.dragMoved = false
     a.dragStartX = e.clientX
+    a.dragStartY = e.clientY
     a.dragStartCurrent = a.current
     requestFrameRef.current()
   }
@@ -679,10 +773,7 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
                   compact
                   tabbable={i === active}
                   open={demoOpen === project.id && i === active}
-                  onToggle={() => {
-                    if (i !== activeRef.current) return
-                    setDemoOpen((cur) => (cur === project.id ? null : project.id))
-                  }}
+                  onToggle={() => toggleDemo(i, project.id)}
                   animate={demoOpen === project.id && i === active && onScreen && !reducedMotion && !paused}
                 />
               ) : (

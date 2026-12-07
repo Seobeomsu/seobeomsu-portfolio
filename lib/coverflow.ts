@@ -45,6 +45,56 @@ export function cameraDistance(aspect: number) {
   return Math.max(halfH / t, halfW / (t * Math.max(aspect, 0.1)))
 }
 
+const clamp01 = (v: number) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0)
+const smooth = (t: number) => t * t * (3 - 2 * t)
+
+/** 캔버스 높이 cssH에서 카메라를 향한 카드의 CSS 1px이 화면 1px로 보이는 거리 (글자가 가장 또렷) */
+export function oneToOneCameraDistance(cssH: number) {
+  return (Math.max(1, cssH) * PX) / (2 * Math.tan(FOV / 2))
+}
+
+export interface GalleryCamera {
+  eye: [number, number, number]
+  target: [number, number, number]
+}
+
+/**
+ * 회랑 카메라. px·py는 마우스 시차(-1..1), focus는 맛보기 쏠림(0..1).
+ * focus 1: 가운데 카드 정면, 카드 CSS 1px = 화면 1px(멀리 있던 카메라는 다가가고, 시차는 없어진다).
+ * → 맛보기를 열면 카드가 또렷해지고, 손가락·마우스 움직임과 카드 안 좌표가 1:1에 가깝게 맞는다.
+ */
+export function galleryCamera(aspect: number, cssH: number, px: number, py: number, focus: number): GalleryCamera {
+  const f = smooth(clamp01(focus))
+  const far = cameraDistance(aspect)
+  const near = Math.min(far, oneToOneCameraDistance(cssH))
+  const dist = far + (near - far) * f
+  const k = 1 - f
+  return {
+    eye: [px * 0.7 * k, 0.55 + (CARD_Y - 0.55) * f + py * 0.35 * k, dist],
+    target: [px * 0.25 * k, 0.05 + (CARD_Y - 0.05) * f, 0],
+  }
+}
+
+/** 맛보기 열기·닫기 때 카드를 뒤집는 시간(ms). 움직임 줄이기에서는 뒤집지 않고 바로 바뀐다 */
+export const FLIP_MS = 380
+
+/**
+ * 카드 뒤집기 진행 0..1 → 더할 Y 회전(라디안). 0.5에서 옆면(90°)이 되고 그때 카드 내용이 바뀐다.
+ * 뒷면(거꾸로 된 글자)이 보이지 않게 앞 절반은 0 → 90°, 뒤 절반은 −90° → 0으로 이어 돈다.
+ */
+export function flipAngle(t: number) {
+  const x = clamp01(t)
+  if (x < 0.5) {
+    const u = x * 2
+    return u * u * (Math.PI / 2) // 천천히 시작
+  }
+  const u = (x - 0.5) * 2
+  return -(1 - u) * (1 - u) * (Math.PI / 2) // 천천히 멈춤
+}
+
+/** 옆 카드 진하기: 맛보기에 쏠릴수록 옆 카드는 흐려진다 */
+export const sideAlphaForFocus = (focus: number) => 1 - 0.65 * smooth(clamp01(focus))
+
 /**
  * 그리기 버퍼 배율. 기기 픽셀 비율을 따르되 최대 2배, 전체 4백만 픽셀을 넘지 않게 줄인다
  * (4K·고배율 화면이나 내장 그래픽에서 메모리·발열을 막기 위함).

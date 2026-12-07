@@ -1,14 +1,17 @@
 /**
- * 시안 A(살아 있는 카드) 켜기 스위치. 주소에 ?proto=live 가 있을 때만 카드 안 맛보기가 보인다.
+ * 시안 A(살아 있는 카드) 켜기 스위치. 주소에 ?proto=live(또는 both)가 있을 때만 카드 안 맛보기가 보인다.
  * 같은 빌드에서 켠 화면과 끈 화면을 비교하기 위한 것이다. 서버·정적 HTML에서는 언제나 꺼져 있다.
+ * 스위치 읽기는 lib/protoFlags.ts.
  */
+import { readProtoFlags } from '@/lib/protoFlags'
+
 export function readLiveProto(): boolean {
-  if (typeof window === 'undefined') return false
-  try {
-    return new URLSearchParams(window.location.search).get('proto') === 'live'
-  } catch {
-    return false
-  }
+  return readProtoFlags().live
+}
+
+/** 별도리 끌기 별지도(?proto=live,starmap). 꺼져 있으면 단계 도식만. */
+export function readStarMapProto(): boolean {
+  return readProtoFlags().starmap
 }
 
 /** 맛보기가 있는 프로젝트 id → 종류. 행운토끼·바이엇은 맛보기 없음. */

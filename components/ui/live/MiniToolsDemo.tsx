@@ -175,7 +175,7 @@ export function MiniToolsDemo({ tabIndex }: { tabIndex?: number }) {
             aria-controls={`${id}-panel`}
             tabIndex={tool === t.id ? tabIndex : -1}
             onClick={() => setTool(t.id)}
-            className={`font-mono text-[11px] px-2.5 py-1 rounded-sm border transition-colors ${
+            className={`min-h-6 font-mono text-[11px] px-2.5 py-1 rounded-sm border transition-colors ${
               tool === t.id ? 'text-signal border-signal/40 bg-signal/10' : 'text-fg-dim border-line-2 hover:text-signal'
             }`}
           >

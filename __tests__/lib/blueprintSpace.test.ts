@@ -1,4 +1,7 @@
 import {
+  HERO_FLAT_AT,
+  HERO_TRACK_EXTRA,
+  heroHandoffPx,
   HERO_GAP,
   HERO_MAIN_W,
   HERO_METRICS_W,
@@ -71,6 +74,11 @@ describe('플래그', () => {
   })
   it('?no3d 가 같이 있으면 끈다', () => {
     expect(spaceProtoEnabled('?proto=space&no3d')).toBe(false)
+  })
+  it('?proto=both 에서도 켜진다(시안 A+B)', () => {
+    expect(spaceProtoEnabled('?proto=both')).toBe(true)
+    expect(spaceProtoEnabled('?proto=both,starmap')).toBe(true)
+    expect(spaceProtoEnabled('?proto=live')).toBe(false)
   })
 })
 
@@ -207,8 +215,48 @@ describe('히어로 장면', () => {
 
   it('2D 격자 배경은 거의 평평해졌을 때 다시 보인다', () => {
     expect(heroBackdropAlpha(0)).toBe(0)
-    expect(heroBackdropAlpha(0.5)).toBe(0)
+    expect(heroBackdropAlpha(0.5 * HERO_FLAT_AT)).toBe(0)
+    expect(heroBackdropAlpha(HERO_FLAT_AT)).toBe(1)
     expect(heroBackdropAlpha(1)).toBe(1)
+  })
+})
+
+describe('히어로 → 페이지 넘겨주기 (튀지 않음)', () => {
+  /** 진행도 p에서 평평한 판(main 패널) 왼쪽 위 모서리의 화면 y */
+  const topY = (p: number, cssW = 1600, cssH = 900) => projectCorners(input({ progress: p, cssW, cssH }), 0)[0][1]
+
+  it('평평해지는 지점까지는 넘겨주기 거리가 0, 끝에서 travel·(1−FLAT_AT)/2', () => {
+    expect(heroHandoffPx(0, 1000)).toBe(0)
+    expect(heroHandoffPx(HERO_FLAT_AT, 1000)).toBe(0)
+    expect(heroHandoffPx(1, 1000)).toBeCloseTo((1000 * (1 - HERO_FLAT_AT)) / 2)
+  })
+
+  it('붙박이가 풀리는 순간(진행도 1) 판은 스크롤 1px당 화면 위로 1px — 풀린 뒤 페이지 스크롤과 속도가 같다', () => {
+    for (const [w, h] of [
+      [1600, 900],
+      [1024, 700],
+    ]) {
+      const travel = h * HERO_TRACK_EXTRA
+      const dp = 1 / travel // 스크롤 1px
+      const v = (topY(1, w, h) - topY(1 - dp, w, h)) / 1
+      expect(v).toBeCloseTo(-1, 1)
+    }
+  })
+
+  it('넘겨주기가 시작될 때는 판이 멈춰 있다(속도 0에서 서서히)', () => {
+    const travel = 900 * HERO_TRACK_EXTRA
+    const dp = 1 / travel
+    const v = topY(HERO_FLAT_AT + dp) - topY(HERO_FLAT_AT)
+    expect(Math.abs(v)).toBeLessThan(0.05)
+  })
+
+  it('넘겨주기 동안 판은 위로만 움직인다(되돌아오지 않음)', () => {
+    let prev = Infinity
+    for (let p = HERO_FLAT_AT; p <= 1.0001; p += 0.02) {
+      const y = topY(Math.min(p, 1))
+      expect(y).toBeLessThanOrEqual(prev + 1e-6)
+      prev = y
+    }
   })
 })
 
