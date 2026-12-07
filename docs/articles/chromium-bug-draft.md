@@ -2,7 +2,7 @@
 
 > Do not file this until `repro/01-lose-context.html` (or a smaller page) reproduces the hang outside the portfolio.
 > Fill in every `TODO` first. Everything below the line is written as the report would be filed.
-> Root cause is SUSPECTED, not confirmed. The fix in the portfolio (not losing contexts) has not yet been re-checked in Chrome either.
+> Status: the workaround is verified in the portfolio (Chrome 158, production build). The root cause in Chrome is SUSPECTED, not confirmed. The standalone repros have not been run yet.
 
 ---
 
@@ -30,16 +30,18 @@
 
 The off-screen canvas gets `webglcontextlost`. The rest of the page keeps rendering and the tab stays responsive.
 
+This matches what the original site does once `loseContext()` is removed. A production static build of the fixed version was tested in Chrome 158.0.8127.89 on Windows 11. It loads with two WebGL canvases and the hero renders. Scrolling down flattens the hero and shows the 3D timeline, and after scrolling back to the top the hero repaints. There is no hang.
+
 ### Actual
 
-TODO: confirm with the standalone page. In the original site (a Next.js static export, production build), the same sequence happened right after page load, and the renderer hung: the tab stopped painting and stopped responding to input.
+Standalone page: TODO (not yet run).
 
-The same site without that sequence did not hang. That included a single drawable canvas and a build that cleans up without `loseContext()`. TODO: confirm both in Chrome.
+Original site, a Next.js production static export: with the build that runs the sequence above right after load, the renderer hangs within about 5 seconds. The tab stops painting and stops responding to input. This reproduced on both pages of the site that have three drawable WebGL canvases. The dev server was not used for this test.
 
 ### Additional information
 
 - JavaScript was ruled out as far as possible. The real production bundle was run headlessly in jsdom with HTML-in-Canvas, WebGL2 and IntersectionObserver stubbed. It settled with no requestAnimationFrame or `paint` loop. The only difference specific to the hanging build was the create → ~20 ms → 0×0 resize + `loseContext()` sequence on the off-screen drawable canvas.
 - Not yet isolated: whether the trigger is `loseContext()` itself, the 0×0 resize, losing a context right after creating it, the canvas being off-screen, or having three drawable WebGL canvases on the page. The repro page has modes B (loseContext only), C (0×0 only) and D (1×1 only, control) to separate these. TODO: record which modes hang.
-- Workaround used on the site: never call `loseContext()`. Release GPU resources, shrink the backing store to 1×1, stop the rAF loop, and later rebuild the scene on the same context.
-- A second, separate hang may also exist (even less certain). A focusable `<svg role="application">` with about 30 or more child nodes changing every 250 ms inside a drawable element hung the production build but not the dev server. See `repro/02-role-application-svg.html`. If it reproduces, file it as its own report.
+- Workaround (verified on the site): never call `loseContext()`. Release GPU resources, shrink the backing store to 1×1, stop the rAF loop, wait for visibility information before creating any context, and later rebuild the scene on the same context.
+- A separate hang, probably not HTML-in-Canvas specific: a focusable `<svg role="application">` with many child nodes changing every 250 ms hung the production build. It hung both inside a drawable canvas and in the plain 2D page with no canvas. `next dev` did not reproduce it. Moving the role and focus to a wrapper `<div>` and making the SVG `aria-hidden` fixed it, which was verified in Chrome 158. See `repro/02-role-application-svg.html`. If it reproduces standalone, file it as its own report, probably under an accessibility or SVG component rather than Canvas.
 - Crash/hang IDs: TODO (chrome://crashes, or a trace from chrome://tracing / Perfetto if the renderer can be captured)
