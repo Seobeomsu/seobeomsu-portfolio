@@ -112,7 +112,7 @@ types/html-in-canvas.d.ts  HTML-in-Canvas 타입 보강 (모두 optional)
   4. `npm run check:budget` — **용량 예산** (`scripts/check-budget.mjs`)
      - 홈 JS 합계: `out/index.html`이 부르는 `_next/static/**.js`를 모두 더한 값 ≤ 911 KB (측정 792.5 KB + 15%, gzip 242 KB)
      - 이미지: `out/` 안의 이미지 파일 하나하나 ≤ 300 KB
-     - 정적 HTML: `out/`의 `.html` 하나하나 ≤ 69 KB (`index.html` 측정 60.3 KB + 15%)
+     - 정적 HTML: `out/`의 `.html` 하나하나 ≤ 80 KB (`en/index.html` 측정 69.5 KB + 15% — 언어별 SEO 메타·JSON-LD·언어 전환이 들어가며 60.3 KB에서 다시 잼)
      - 기능을 넣어 정당하게 커졌으면 다시 재서 스크립트 맨 위 `MEASURED`를 고친다.
   5. `npm run test:e2e` — **페이지 접근성 + 3D 대체 동작** (Playwright, `e2e/`). `out/`을 `scripts/serve-out.mjs`로 `/seobeomsu-portfolio/` 아래에 띄우고 러너에 깔린 크롬 정식판으로 연다.
      - `a11y.spec.ts`: 홈(`?no3d`, 2D 경로)과 상세 창을 연 상태를 axe(@axe-core/playwright)로 검사, serious·critical이면 실패. 영문 홈(`out/en/`)·이력서(`out/resume/`)도 함께 검사.

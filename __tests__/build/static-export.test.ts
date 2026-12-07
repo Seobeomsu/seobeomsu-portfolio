@@ -60,7 +60,7 @@ d.each(pages)('정적 내보내기 ($name)', ({ file, lang, h1, shown, all, othe
   })
 
   it('시안 B(?proto=space)와 상관없이 정적 HTML에는 2D 히어로·타임라인이 그대로 있다', () => {
-    expect(html).toMatch(new RegExp(`<h1[^>]*>[\s\S]*${h1}`))
+    expect(html.slice(html.search(/<h1[\s>]/))).toContain(h1)
     for (const e of timeline) expect(html).toContain(e.title)
   })
 

@@ -17,10 +17,16 @@ const OUT = path.resolve(process.cwd(), 'out')
 const BASE = '/seobeomsu-portfolio'
 const KB = 1024
 
-/** 2026-12-07 fix/3d-quality 기준 측정값 (바이트, 압축 전, Next 16.2.3 Turbopack 빌드) */
+/**
+ * 측정값 (바이트, 압축 전, Next 16.2.3 Turbopack 빌드)
+ * - homeJs: 2026-12-07 fix/3d-quality 기준. release/candidate(모든 기능 합본)에서 885.4 KB로 예산 안이라 그대로 둔다.
+ * - html: 2026-12-07 release/candidate 기준으로 다시 잼(60.3 KB → 69.5 KB, out/en/index.html이 가장 큼).
+ *   늘어난 이유: 언어별 SEO 메타(canonical·hreflang·OG·twitter)·JSON-LD, 언어 전환, /resume/·상세 링크,
+ *   갱신된 프로젝트 문안(8개)이 정적 HTML과 그 안의 RSC 데이터에 함께 들어감. 3D 시안 코드는 JS 청크라 HTML과 무관.
+ */
 const MEASURED = {
-  homeJs: 811_515, // 792.5 KB (gzip 242 KB), 청크 8개
-  html: 61_796, // out/index.html 60.3 KB
+  homeJs: 811_515, // 792.5 KB (gzip 242 KB), 청크 8개 — fix/3d-quality
+  html: 71_193, // out/en/index.html 69.5 KB — release/candidate
 }
 const HEADROOM = 1.15
 const BUDGET = {
