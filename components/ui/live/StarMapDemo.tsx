@@ -114,7 +114,7 @@ export function StarMapDemo({ animate, tabIndex }: Omit<DemoProps, 'project'>) {
         ref={svgRef}
         viewBox={`0 0 ${SKY_W} ${SKY_H}`}
         tabIndex={tabIndex ?? 0}
-        role="application"
+        role="img"
         aria-roledescription="별지도"
         aria-label={`별지도. 화살표 키로 하늘을 옮기고 Enter로 가운데 별 이름을 봐요. ${scene.caption}`}
         data-own-keys=""
