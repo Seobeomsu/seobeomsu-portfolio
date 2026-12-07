@@ -1,6 +1,6 @@
 name: CI
 
-# PR과 main 이외 브랜치 push에서 테스트 + 배포용 빌드 + 정적 HTML 점검.
+# PR과 main 이외 브랜치 push에서 테스트 + 배포용 빌드 + 정적 HTML 점검 + 용량 예산 + 페이지 접근성.
 # (main 배포는 deploy.yml이 맡는다)
 on:
   pull_request:
@@ -26,6 +26,7 @@ jobs:
       - name: Type check
         run: npx tsc --noEmit
 
+      # 컴포넌트 axe 점검(__tests__/a11y)도 여기 들어 있다
       - name: Unit tests
         run: npm test
 
@@ -35,3 +36,23 @@ jobs:
       # 2D 대체 화면이 정적 HTML에 들어 있는지, 3D 캔버스·draft가 섞이지 않았는지
       - name: Static export checks
         run: npm run test:build
+
+      # 홈 JS 합계·이미지 300KB·HTML 크기 예산 (scripts/check-budget.mjs)
+      - name: Performance budget
+        run: npm run check:budget
+
+      # 러너에 미리 깔린 크롬 정식판을 쓴다 (Playwright 브라우저 내려받기 없음). GPU가 없으므로 3D는 대체 경로만 본다.
+      - name: Chrome version
+        run: google-chrome --version
+
+      - name: Page accessibility (axe) + 3D fallback (Playwright)
+        run: npm run test:e2e
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

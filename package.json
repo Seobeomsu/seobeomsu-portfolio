@@ -7,9 +7,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "jest --testPathIgnorePatterns=/node_modules/ --testPathIgnorePatterns=__tests__/build",
+    "test": "jest --testPathIgnorePatterns=/node_modules/ --testPathIgnorePatterns=__tests__/build --testPathIgnorePatterns=/e2e/",
     "test:watch": "jest --watch",
-    "test:build": "jest __tests__/build"
+    "test:build": "jest __tests__/build",
+    "check:budget": "node scripts/check-budget.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
@@ -19,6 +21,8 @@
     "react-dom": "19.2.4"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.65.1",
     "@tailwindcss/postcss": "^4",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
@@ -30,8 +34,12 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.3",
     "jest": "^30.3.0",
+    "jest-axe": "11.0.0",
     "jest-environment-jsdom": "^30.3.0",
     "tailwindcss": "^4",
     "typescript": "^5"
+  },
+  "overrides": {
+    "playwright-core": "1.65.1"
   }
 }

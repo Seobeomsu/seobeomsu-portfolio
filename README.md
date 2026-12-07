@@ -12,6 +12,8 @@ npm run dev          # http://localhost:3000 (draft 프로젝트도 보임)
 npm test             # 단위·화면 테스트 (jsdom)
 npm run build        # out/ 정적 내보내기 (basePath /seobeomsu-portfolio)
 npm run test:build   # 빌드 결과(out/index.html) 점검
+npm run check:budget # 빌드 결과 용량 예산 (JS·이미지·HTML)
+npm run test:e2e     # 빌드 결과를 크롬으로 열어 axe 접근성 + 3D 대체 동작 점검 (크롬 필요)
 ```
 
 - `?no3d`를 붙이면 지원하지 않는 브라우저와 똑같이 2D만 나온다. 예: `http://localhost:3000/?no3d#projects`
@@ -62,5 +64,18 @@ types/html-in-canvas.d.ts  HTML-in-Canvas 타입 보강 (모두 optional)
 
 ## CI·배포
 
-- PR·작업 브랜치: `.github/workflows/ci.yml` — 타입 검사, 테스트, 배포용 빌드, 정적 HTML 점검.
+- PR·작업 브랜치: `.github/workflows/ci.yml` — 아래 순서로 돈다. 하나라도 실패하면 빨간불.
+  1. `npx tsc --noEmit` — 타입 검사
+  2. `npm test` — 단위·화면 테스트 + **컴포넌트 접근성**(`__tests__/a11y`, jest-axe). Nav · Projects(2D) · 카드를 눌러 연 상세 창 · 모든 프로젝트의 ProjectModal을 axe로 검사, serious·critical 위반이면 실패. jsdom에는 레이아웃이 없어 색 대비는 여기서 못 보고 아래 페이지 점검이 맡는다.
+  3. `npm run build` → `npm run test:build` — 정적 HTML 점검
+  4. `npm run check:budget` — **용량 예산** (`scripts/check-budget.mjs`)
+     - 홈 JS 합계: `out/index.html`이 부르는 `_next/static/**.js`를 모두 더한 값 ≤ 911 KB (측정 792.5 KB + 15%, gzip 242 KB)
+     - 이미지: `out/` 안의 이미지 파일 하나하나 ≤ 300 KB
+     - 정적 HTML: `out/`의 `.html` 하나하나 ≤ 69 KB (`index.html` 측정 60.3 KB + 15%)
+     - 기능을 넣어 정당하게 커졌으면 다시 재서 스크립트 맨 위 `MEASURED`를 고친다.
+  5. `npm run test:e2e` — **페이지 접근성 + 3D 대체 동작** (Playwright, `e2e/`). `out/`을 `scripts/serve-out.mjs`로 `/seobeomsu-portfolio/` 아래에 띄우고 러너에 깔린 크롬 정식판으로 연다.
+     - `a11y.spec.ts`: 홈(`?no3d`, 2D 경로)과 상세 창을 연 상태를 axe(@axe-core/playwright)로 검사, serious·critical이면 실패. `out/en/`·`out/resume/`이 생기면 자동으로 함께 검사(지금은 없어서 건너뜀).
+     - `fallback.spec.ts`: `--disable-3d-apis`(WebGL 없음)로 `?no3d` 없이 열어도 예외 없이 2D 그리드로 모든 프로젝트·상세 창이 동작하는지. CI에는 GPU가 없어 3D 회랑 자체는 여기서 검사하지 않는다.
+- 로컬에서 페이지 점검을 돌리려면 크롬이 깔린 상태에서 `npm run build && npm run test:e2e` (크롬 대신 Playwright 크로미움: `npx playwright install chromium` 후 `PW_CHANNEL=chromium npm run test:e2e`).
+- Lighthouse CI는 넣지 않았다. 공유 러너에서 점수가 실행마다 흔들리고(CPU·네트워크 흉내), 크롬·패키지가 무거워 실패 원인이 코드가 아닌 경우가 많다. 결정적인 크기 예산과 axe로 대신한다.
 - main: `.github/workflows/deploy.yml` — GitHub Pages 배포.
