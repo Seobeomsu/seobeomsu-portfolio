@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 
 const NAV_LINKS = [
   { label: '소개', href: '#about' },
@@ -48,13 +49,13 @@ export default function Nav() {
         >
           github ↗
         </a>
-        <a
-          href="/resume.pdf"
-          download
+        {/* 인쇄용 이력서 페이지 (브라우저 인쇄 → PDF로 저장). Link라야 basePath가 붙는다 */}
+        <Link
+          href="/resume/"
           className="inline-flex items-center gap-1.5 font-medium bg-signal/10 text-signal border border-signal/30 px-3.5 py-2 rounded-sm hover:bg-signal hover:text-ink transition-colors"
         >
-          이력서 <span className="text-[10px]">↓</span>
-        </a>
+          이력서 <span className="text-[10px]">→</span>
+        </Link>
       </div>
     </nav>
   )

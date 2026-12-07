@@ -1,13 +1,9 @@
 'use client'
 import { useRef } from 'react'
+import Link from 'next/link'
 import { motion, useInView } from 'framer-motion'
 import SectionHeader from '@/components/ui/SectionHeader'
-
-const LINKS = [
-  { label: 'beom710@gmail.com', cmd: 'mail', href: 'mailto:beom710@gmail.com' },
-  { label: 'github.com/Seobeomsu', cmd: 'git', href: 'https://github.com/Seobeomsu', external: true },
-  { label: '이력서 PDF', cmd: 'resume', href: '/resume.pdf', download: true },
-]
+import { contactLinks } from '@/data/contact'
 
 export default function Contact() {
   const ref = useRef(null)
@@ -30,20 +26,32 @@ export default function Contact() {
           transition={{ duration: 0.5 }}
           className="mx-auto max-w-lg divide-y divide-line-2 border border-line-2 rounded-md overflow-hidden bg-ink-2 text-left"
         >
-          {LINKS.map(({ label, cmd, href, external, download }) => (
-            <a
-              key={label}
-              href={href}
-              {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-              {...(download ? { download: true } : {})}
-              className="group flex items-center gap-3 px-5 py-4 font-mono text-[13px] transition-colors hover:bg-signal/[0.05]"
-            >
-              <span className="text-signal/70 select-none">$</span>
-              <span className="text-muted w-16 shrink-0">{cmd}</span>
-              <span className="text-fg-dim group-hover:text-signal transition-colors truncate">{label}</span>
-              <span className="ml-auto text-muted group-hover:text-signal transition-colors">↗</span>
-            </a>
-          ))}
+          {contactLinks.map(({ label, cmd, href, external, internal }) => {
+            const className =
+              'group flex items-center gap-3 px-5 py-4 font-mono text-[13px] transition-colors hover:bg-signal/[0.05]'
+            const body = (
+              <>
+                <span className="text-signal/70 select-none">$</span>
+                <span className="text-muted w-16 shrink-0">{cmd}</span>
+                <span className="text-fg-dim group-hover:text-signal transition-colors truncate">{label}</span>
+                <span className="ml-auto text-muted group-hover:text-signal transition-colors">{internal ? '→' : '↗'}</span>
+              </>
+            )
+            return internal ? (
+              <Link key={label} href={href} className={className}>
+                {body}
+              </Link>
+            ) : (
+              <a
+                key={label}
+                href={href}
+                {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                className={className}
+              >
+                {body}
+              </a>
+            )
+          })}
         </motion.div>
       </div>
     </section>

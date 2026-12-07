@@ -17,7 +17,7 @@ function Timeline({ items, inView }: { items: ExperienceItem[]; inView: boolean 
         >
           <span className="absolute -left-[22px] top-1.5 w-2 h-2 bg-signal rotate-45 ring-4 ring-ink" />
           <p className="font-mono text-[11px] text-signal tracking-wide mb-1">{item.period}</p>
-          <h4 className="font-kr text-[14px] font-semibold text-fg mb-0.5">{item.title}</h4>
+          <h3 className="font-kr text-[14px] font-semibold text-fg mb-0.5">{item.title}</h3>
           <p className="font-mono text-[11px] text-muted mb-1.5">{item.organization}</p>
           <p className="text-[12.5px] text-fg-dim leading-relaxed">{item.description}</p>
         </motion.div>
