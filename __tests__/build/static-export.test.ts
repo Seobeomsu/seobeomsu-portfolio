@@ -1,5 +1,5 @@
 /**
- * 배포용 정적 HTML(out/index.html) 점검.
+ * 배포용 정적 HTML(out/index.html, out/en/index.html) 점검.
  * 3D 회랑은 브라우저에서 기능 감지 뒤에만 켜지므로, 정적 HTML에는 언제나 2D 카드 그리드가 들어 있어야 한다.
  * → JS가 안 돌거나 HTML-in-Canvas를 지원하지 않는 브라우저에서도 모든 프로젝트를 읽을 수 있다.
  *
@@ -8,11 +8,15 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { allProjects, projects } from '@/data/projects'
+import { allProjects, projects, type Project } from '@/data/projects'
+import { allProjectsEn, projectsEn } from '@/data/en/projects'
 
 const indexHtml = path.join(process.cwd(), 'out', 'index.html')
+const enIndexHtml = path.join(process.cwd(), 'out', 'en', 'index.html')
 const hasBuild = fs.existsSync(indexHtml)
 const d = hasBuild ? describe : describe.skip
+
+const SITE = 'https://seobeomsu.github.io/seobeomsu-portfolio'
 
 /** HTML 엔티티를 대충 풀어 제목 비교용 텍스트로 만든다 */
 function decode(html: string) {
@@ -24,11 +28,28 @@ function decode(html: string) {
     .replace(/&gt;/g, '>')
 }
 
-d('정적 내보내기 (out/index.html)', () => {
-  const html = hasBuild ? decode(fs.readFileSync(indexHtml, 'utf8')) : ''
+const pages: { name: string; file: string; lang: string; h1: string; shown: Project[]; all: Project[]; other: Project[] }[] = [
+  { name: 'out/index.html', file: indexHtml, lang: 'ko', h1: '문제를 정의하고', shown: projects, all: allProjects, other: projectsEn },
+  { name: 'out/en/index.html', file: enIndexHtml, lang: 'en', h1: 'I define problems', shown: projectsEn, all: allProjectsEn, other: projects },
+]
+
+d.each(pages)('정적 내보내기 ($name)', ({ file, lang, h1, shown, all, other }) => {
+  const html = hasBuild && fs.existsSync(file) ? decode(fs.readFileSync(file, 'utf8')) : ''
+
+  it('파일이 있다', () => {
+    expect(fs.existsSync(file)).toBe(true)
+  })
+
+  it(`<html lang="${lang}">`, () => {
+    expect(html).toMatch(new RegExp(`<html[^>]*\\slang="${lang}"`))
+  })
 
   it('공개 프로젝트 제목이 모두 정적 HTML에 있다 (2D 대체 화면)', () => {
-    for (const p of projects) expect(html).toContain(p.title)
+    for (const p of shown) expect(html).toContain(p.title)
+  })
+
+  it('다른 언어의 프로젝트 제목은 섞이지 않는다', () => {
+    for (const p of other) expect(html).not.toContain(`>${p.title}<`)
   })
 
   it('정적 HTML에는 3D 캔버스가 없다 (3D는 기능 감지 뒤 브라우저에서만)', () => {
@@ -36,16 +57,36 @@ d('정적 내보내기 (out/index.html)', () => {
   })
 
   it('draft 프로젝트는 배포 빌드에 들어가지 않는다', () => {
-    for (const p of allProjects.filter((x) => x.draft)) expect(html).not.toContain(p.title)
+    for (const p of all.filter((x) => x.draft)) expect(html).not.toContain(p.title)
   })
 
   it('첫 화면 제목(h1)이 정적 HTML에 있다 (JS 없이도·검색엔진에도 보임)', () => {
     expect(html).toMatch(/<h1[\s>]/)
-    expect(html).toContain('문제를 정의하고')
+    expect(html).toContain(h1)
   })
 
   it('GitHub Pages 하위 경로(basePath)로 자산을 불러온다', () => {
     expect(html).toContain('/seobeomsu-portfolio/_next/')
+  })
+
+  it('hreflang 대체 주소(ko·en·x-default)가 있다', () => {
+    expect(html).toMatch(new RegExp(`<link[^>]*rel="alternate"[^>]*hrefLang="ko"[^>]*href="${SITE}/"`, 'i'))
+    expect(html).toMatch(new RegExp(`<link[^>]*rel="alternate"[^>]*hrefLang="en"[^>]*href="${SITE}/en/"`, 'i'))
+    expect(html).toMatch(new RegExp(`<link[^>]*rel="alternate"[^>]*hrefLang="x-default"[^>]*href="${SITE}/"`, 'i'))
+  })
+
+  it('언어 전환 링크가 basePath를 포함한다', () => {
+    expect(html).toMatch(/<a[^>]*href="\/seobeomsu-portfolio\/"[^>]*>KO<\/a>/)
+    expect(html).toMatch(/<a[^>]*href="\/seobeomsu-portfolio\/en\/"[^>]*>EN<\/a>/)
+  })
+})
+
+d('404 (out/404.html, app/global-not-found.tsx)', () => {
+  it('언어별 root layout과 별개로 스타일·lang이 있는 404가 나온다', () => {
+    const html = decode(fs.readFileSync(path.join(process.cwd(), 'out', '404.html'), 'utf8'))
+    expect(html).toMatch(/<html[^>]*\slang="ko"/)
+    expect(html).toContain('/seobeomsu-portfolio/_next/')
+    expect(html).toMatch(/<a[^>]*href="\/seobeomsu-portfolio\/en\/"/)
   })
 })
 
@@ -92,6 +133,20 @@ d('SEO · 공유 미리보기 (out/)', () => {
     })
   })
 
+  it('영어판(/en/)도 자기 canonical·og·twitter·JSON-LD를 갖는다', () => {
+    const en = decode(fs.readFileSync(enIndexHtml, 'utf8'))
+    expect(en).toContain(`<link rel="canonical" href="${SITE}en/"/>`)
+    expect(meta(en, 'og:url')).toBe(`${SITE}en/`)
+    expect(meta(en, 'og:locale')).toBe('en_US')
+    expect(meta(en, 'og:image')).toMatch(/^https:\/\/seobeomsu\.github\.io\/seobeomsu-portfolio\/opengraph-image\.png/)
+    expect(meta(en, 'twitter:card')).toBe('summary_large_image')
+    const m = en.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)
+    expect(JSON.parse(m![1])).toMatchObject({ '@type': 'Person', name: 'Beomsu Seo', url: `${SITE}en/` })
+    // 이력서는 한국어 한 벌 — 영어판에서도 /resume/ 로 연결
+    expect(en).toContain('href="/seobeomsu-portfolio/resume/"')
+    expect(en).toContain('Résumé (Korean, print/PDF)')
+  })
+
   it('h1은 하나뿐이다', () => {
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1)
   })
@@ -99,6 +154,7 @@ d('SEO · 공유 미리보기 (out/)', () => {
   it('sitemap.xml과 robots.txt가 배포 주소를 가리킨다', () => {
     const sitemap = fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8')
     expect(sitemap).toContain(`<loc>${SITE}</loc>`)
+    expect(sitemap).toContain(`<loc>${SITE}en/</loc>`)
     expect(sitemap).toContain(`<loc>${SITE}resume/</loc>`)
     const robots = fs.readFileSync(path.join(out, 'robots.txt'), 'utf8')
     expect(robots).toContain(`Sitemap: ${SITE}sitemap.xml`)

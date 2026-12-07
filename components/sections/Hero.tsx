@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { track } from '@vercel/analytics'
 import { extractRefParam, buildTrackingPayload } from '@/lib/analytics'
+import { useContent } from '@/lib/locale'
 
 const STACKS = [
   { label: 'Java', main: true },
@@ -12,11 +13,6 @@ const STACKS = [
   { label: 'Redis', main: false },
 ]
 
-const METRICS = [
-  { value: 80, prefix: '−', suffix: '%', label: '파일 트래픽', dir: 'S3/CloudFront 재설계', ctx: 'RAILDOCK' },
-  { value: 3, prefix: '×', suffix: '', label: '게시글 업로드', dir: '익명 마스킹 도입', ctx: 'CLUB' },
-  { value: 40, prefix: '−', suffix: '%', label: 'AI 파일 접근 지연', dir: '데이터 접근 분리', ctx: 'RAILDOCK' },
-]
 
 /** 수치 카운트업 — 기본값은 최종값이라 JS가 안 돌아도 정확한 숫자가 보인다 */
 function CountUp({ target }: { target: number }) {
@@ -51,6 +47,8 @@ function CornerMark({ pos }: { pos: 'tl' | 'tr' | 'bl' | 'br' }) {
 }
 
 export default function Hero() {
+  const { ui } = useContent()
+  const t = ui.hero
   // ?ref= 방문 기록. useSearchParams를 쓰면 Next가 이 섹션 전체를 브라우저에서만 그려
   // 정적 HTML에서 첫 화면(h1)이 빠지므로, 마운트 뒤 location.search를 직접 읽는다.
   useEffect(() => {
@@ -107,31 +105,22 @@ export default function Hero() {
             </span>
             OPEN TO WORK
           </span>
-          <span className="text-muted">// 백엔드 개발자 · 구직 중</span>
+          <span className="text-muted">{t.status}</span>
         </div>
 
         {/* 헤드라인 */}
         <p className="reveal font-mono text-[12px] tracking-[0.25em] text-amber mb-4" style={{ ['--d' as string]: '0.12s' }}>
-          01 — 문제를 구조로.
+          {t.tagline}
         </p>
         <h1 className="font-kr font-bold text-fg leading-[1.08] tracking-tight text-[clamp(2.4rem,6.5vw,4.75rem)]">
-          <span className="reveal block" style={{ ['--d' as string]: '0.18s' }}>문제를 정의하고</span>
-          <span className="reveal block" style={{ ['--d' as string]: '0.26s' }}>
-            구조로{' '}
-            <span className="relative whitespace-nowrap text-signal">
-              <span className="text-signal/60 font-mono font-normal">[</span>
-              해결
-              <span className="text-signal/60 font-mono font-normal">]</span>
-            </span>
-            합니다
-            <span className="cursor-blink text-signal font-normal ml-1">▊</span>
-          </span>
+          {t.headline}
         </h1>
 
         {/* 서브카피 */}
         <div className="reveal mt-7 font-mono text-[13.5px] leading-relaxed text-fg-dim max-w-xl space-y-1.5" style={{ ['--d' as string]: '0.34s' }}>
-          <p><span className="text-signal/70 select-none">$ </span>Java · Spring Boot 백엔드 개발자</p>
-          <p><span className="text-signal/70 select-none">$ </span>사용자 관점의 문제 정의부터 시스템 아키텍처 설계까지 직접 이어냅니다.</p>
+          {t.subcopy.map((line) => (
+            <p key={line}><span className="text-signal/70 select-none">$ </span>{line}</p>
+          ))}
         </div>
 
         {/* 스택 토큰 */}
@@ -154,11 +143,11 @@ export default function Hero() {
         <div className="reveal mt-12" style={{ ['--d' as string]: '0.5s' }}>
           <div className="flex items-center gap-3 font-mono text-[11px] text-muted mb-3">
             <span className="text-amber">// PROVEN</span>
-            <span>측정된 성과</span>
+            <span>{t.provenLabel}</span>
             <span className="flex-1 h-px bg-line-2" />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-line-2 border border-line-2 rounded-md overflow-hidden">
-            {METRICS.map((m) => (
+            {t.metrics.map((m) => (
               <div key={m.label} className="group relative bg-ink-2 p-5 transition-colors hover:bg-[#0f1621]">
                 <span className="absolute top-2 right-2 font-mono text-[9px] tracking-wider text-muted">{m.ctx}</span>
                 <div className="font-mono font-semibold text-amber leading-none text-[clamp(2rem,4.5vw,2.9rem)] tabular-nums">
@@ -181,7 +170,7 @@ export default function Hero() {
             href="#projects"
             className="group inline-flex items-center gap-2 font-mono text-[13px] font-medium bg-signal text-ink px-5 py-3 rounded-sm transition-all hover:shadow-[0_0_28px_-6px_rgba(62,224,208,0.6)]"
           >
-            <span className="text-ink/70">▸</span> 프로젝트 보기
+            <span className="text-ink/70">▸</span> {t.ctaProjects}
             <span className="transition-transform group-hover:translate-x-0.5">→</span>
           </a>
           <a

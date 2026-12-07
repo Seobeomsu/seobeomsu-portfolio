@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import ResumePage from '@/app/resume/page'
+import ResumePage from '@/app/(ko)/resume/page'
 import { projects } from '@/data/projects'
 import { experiences } from '@/data/experience'
 import { EMAIL } from '@/data/contact'

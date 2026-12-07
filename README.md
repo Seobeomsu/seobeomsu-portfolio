@@ -22,12 +22,17 @@ npm run test:e2e     # 빌드 결과를 크롬으로 열어 axe 접근성 + 3D �
 ## 구조
 
 ```
-app/                    layout(폰트·MotionConfig·noscript 대체 스타일), page(섹션 나열)
+app/(ko)/ · app/(en)/en/  언어별 root layout(<html lang>·hreflang 메타데이터) + page — 한국어 /, 영어 /en/
+app/global-not-found.tsx  404 (root layout이 둘이라 따로 둠)
+components/RootShell.tsx  <html>·<body> 공통 틀(폰트·MotionConfig·noscript 대체 스타일)
+components/HomePage.tsx   섹션 나열. 두 언어가 같은 구성 요소를 쓴다
 components/sections/    Hero · About · Skills · Projects · Experience · Contact
   Projects.tsx          보기 결정(3D/2D) + 2D 그리드 + 상세 창
   ProjectsGallery3D.tsx 3D 회랑 (HTML-in-Canvas + WebGL2)
 components/ui/          ProjectCardBody(2D·3D 공용 카드), ProjectModal(상세 대화상자)
-data/                   projects · experience · skills — 화면 문구는 여기만 고치면 된다
+data/                   projects · experience · skills · ui(고정 문구) — 화면 문구는 여기만 고치면 된다
+data/en/                영어판 초안(DRAFT, 사용자 검토 전) — 한국어 문구를 고치면 같이 고친다
+lib/content.ts · locale.tsx  언어별 문구·데이터 묶음, LocaleProvider/useContent
 lib/htmlInCanvas.ts     기능 감지, 보기 설정 저장
 lib/coverflow.ts        회랑 배치 계산(순수 함수), 그리기 버퍼 상한
 lib/mat4.ts             4x4 행렬 (열 우선, DOMMatrix와 같은 순서)

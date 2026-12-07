@@ -1,8 +1,9 @@
 'use client'
 import { useRef } from 'react'
 import { motion, useInView } from 'framer-motion'
-import { experiences, type ExperienceItem } from '@/data/experience'
+import type { ExperienceItem } from '@/data/experience'
 import SectionHeader from '@/components/ui/SectionHeader'
+import { useContent } from '@/lib/locale'
 
 function Timeline({ items, inView }: { items: ExperienceItem[]; inView: boolean }) {
   return (
@@ -29,6 +30,7 @@ function Timeline({ items, inView }: { items: ExperienceItem[]; inView: boolean 
 export default function Experience() {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-100px' })
+  const { ui, experiences } = useContent()
   const education = experiences.filter((e) => e.category === 'education')
   const activities = experiences.filter((e) => e.category === 'activity')
 
@@ -36,7 +38,7 @@ export default function Experience() {
     <section id="experience" ref={ref} className="relative py-24 px-6 sm:px-10 lg:px-20 bg-ink-2 border-t border-line">
       <div className="max-w-6xl mx-auto">
         <SectionHeader index="04" en="TIMELINE" right="education / activity">
-          경력 / <span className="text-signal">학력</span>
+          {ui.experience.heading}
         </SectionHeader>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12">

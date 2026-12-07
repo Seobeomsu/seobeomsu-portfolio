@@ -1,7 +1,8 @@
 'use client'
 import { Component, useState, useRef, useCallback, useSyncExternalStore, type ReactNode } from 'react'
 import { motion, useInView } from 'framer-motion'
-import { projects, type Project } from '@/data/projects'
+import type { Project } from '@/data/projects'
+import { useContent } from '@/lib/locale'
 import ProjectModal from '@/components/ui/ProjectModal'
 import SectionHeader from '@/components/ui/SectionHeader'
 import ProjectCardBody, { cardFrameClass } from '@/components/ui/ProjectCardBody'
@@ -62,6 +63,8 @@ class Gallery3DBoundary extends Component<{ onError: (reason: string) => void; c
 
 export default function Projects() {
   const [selected, setSelected] = useState<Project | null>(null)
+  const { ui, projects } = useContent()
+  const t = ui.projects
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-100px' })
 
@@ -102,15 +105,15 @@ export default function Projects() {
       >
         <div ref={headingRef} tabIndex={-1} className="max-w-6xl mx-auto outline-none">
           <SectionHeader index="03" en="PROJECTS" right={`${projects.length} entries`}>
-            주요 <span className="text-signal">프로젝트</span>
+            {t.heading}
           </SectionHeader>
 
           {supported && (
             <div className="-mt-6 mb-6 flex items-center justify-between gap-3 font-mono text-[11px]">
               <span className="text-muted hidden sm:inline">
-                {show3d ? '드래그하거나 ← → 키로 넘겨 보세요 · 카드를 누르면 상세' : '모든 프로젝트를 한눈에'}
+                {show3d ? t.hint3d : t.hint2d}
               </span>
-              <div role="group" aria-label="보기 방식" className="flex border border-line-2 rounded-sm overflow-hidden ml-auto">
+              <div role="group" aria-label={t.viewLabel} className="flex border border-line-2 rounded-sm overflow-hidden ml-auto">
                 {(['3d', '2d'] as const).map((v) => (
                   <button
                     key={v}
@@ -121,7 +124,7 @@ export default function Projects() {
                       view === v ? 'bg-signal/15 text-signal' : 'text-fg-dim hover:text-signal'
                     }`}
                   >
-                    {v === '3d' ? '3D 회랑' : '목록'}
+                    {v === '3d' ? t.view3d : t.view2d}
                   </button>
                 ))}
               </div>

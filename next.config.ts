@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
   assetPrefix: isProd ? `${repoBasePath}/` : "",
   images: { unoptimized: true }, // 정적 배포에는 서버 이미지 최적화 불가
   trailingSlash: true, // /about -> /about/index.html 로 안정적 라우팅
+  // root layout이 언어별로 둘(app/(ko), app/(en))이라 404는 app/global-not-found.tsx로 만든다
+  experimental: { globalNotFound: true },
 };
 
 export default nextConfig;

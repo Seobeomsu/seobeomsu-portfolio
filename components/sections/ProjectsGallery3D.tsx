@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Project } from '@/data/projects'
 import ProjectCardBody, { cardFrameClass } from '@/components/ui/ProjectCardBody'
+import { useContent } from '@/lib/locale'
 import {
   CARD_H,
   CARD_W,
@@ -165,6 +166,7 @@ const MIRROR = mul(translation(0, 2 * FLOOR_Y, 0), scaling(1, -1, 1))
 
 export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMotion }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const t = useContent().ui.gallery
   const cardRefs = useRef<(HTMLDivElement | null)[]>([])
   const prevBtnRef = useRef<HTMLButtonElement>(null)
   const nextBtnRef = useRef<HTMLButtonElement>(null)
@@ -616,7 +618,7 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
     <div
       role="region"
       aria-roledescription="carousel"
-      aria-label="프로젝트 3D 회랑"
+      aria-label={t.regionLabel}
       onKeyDown={onKeyDown}
       className="relative"
     >
@@ -673,10 +675,10 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
           type="button"
           onClick={() => step(-1)}
           disabled={active === 0}
-          aria-label="이전 프로젝트"
+          aria-label={t.prevLabel}
           className="text-fg-dim border border-line-2 px-3 py-1.5 rounded-sm hover:border-signal/40 hover:text-signal disabled:opacity-30 disabled:pointer-events-none transition-colors"
         >
-          <span aria-hidden>←</span> 이전
+          <span aria-hidden>←</span> {t.prev}
         </button>
         <span className="text-muted tabular-nums" aria-live={announce ? 'polite' : 'off'} aria-atomic="true">
           <span className="text-signal">{String(active + 1).padStart(2, '0')}</span> / {String(n).padStart(2, '0')}
@@ -687,10 +689,10 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
           type="button"
           onClick={() => step(1)}
           disabled={active === n - 1}
-          aria-label="다음 프로젝트"
+          aria-label={t.nextLabel}
           className="text-fg-dim border border-line-2 px-3 py-1.5 rounded-sm hover:border-signal/40 hover:text-signal disabled:opacity-30 disabled:pointer-events-none transition-colors"
         >
-          다음 <span aria-hidden>→</span>
+          {t.next} <span aria-hidden>→</span>
         </button>
       </div>
       {/* 점: 마우스용 바로가기(키보드·화면 읽기는 이전/다음 버튼과 ← → 키) */}
