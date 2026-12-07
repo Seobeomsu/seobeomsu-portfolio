@@ -25,7 +25,9 @@ components/sections/    Hero · About · Skills · Projects · Experience · Con
   Projects.tsx          보기 결정(3D/2D) + 2D 그리드 + 상세 창
   ProjectsGallery3D.tsx 3D 회랑 (HTML-in-Canvas + WebGL2)
 components/ui/          ProjectCardBody(2D·3D 공용 카드), ProjectModal(상세 대화상자)
-data/                   projects · experience · skills — 화면 문구는 여기만 고치면 된다
+app/projects/[id]/      프로젝트 상세 페이지 (generateStaticParams로 정적 생성)
+components/project-diagrams/  상세 페이지의 손그림 SVG 설계도 (currentColor·CSS 변수, <title>/<desc>)
+data/                   projects · projectDetails · experience · skills — 화면 문구는 여기만 고치면 된다
 lib/htmlInCanvas.ts     기능 감지, 보기 설정 저장
 lib/coverflow.ts        회랑 배치 계산(순수 함수), 그리기 버퍼 상한
 lib/mat4.ts             4x4 행렬 (열 우선, DOMMatrix와 같은 순서)

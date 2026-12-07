@@ -1,4 +1,5 @@
 'use client'
+import Link from 'next/link'
 import type { Project } from '@/data/projects'
 
 export const TYPE_LABEL: Record<string, string> = {
@@ -30,10 +31,12 @@ interface Props {
   compact?: boolean
   /** false면 링크·버튼을 탭 순서에서 뺀다(3D 회랑의 가운데가 아닌 카드) */
   tabbable?: boolean
+  /** 상세 페이지 주소 (2D 그리드에서만 넘긴다) */
+  detailHref?: string
 }
 
 /** 프로젝트 카드 안쪽 내용. 클릭 처리(상세 열기)는 바깥 틀이 맡는다. */
-export default function ProjectCardBody({ project, index, compact, tabbable = true }: Props) {
+export default function ProjectCardBody({ project, index, compact, tabbable = true, detailHref }: Props) {
   const tabIndex = tabbable ? undefined : -1
   return (
     <>
@@ -123,6 +126,17 @@ export default function ProjectCardBody({ project, index, compact, tabbable = tr
           상세 <span aria-hidden>→</span>
         </button>
       </div>
+      {detailHref && (
+        <Link
+          href={detailHref}
+          tabIndex={tabIndex}
+          onClick={(e) => e.stopPropagation()}
+          aria-label={`${project.title} 자세히 보기 (상세 페이지)`}
+          className="mt-3 w-fit font-mono text-[11px] text-signal hover:underline focus-visible:underline"
+        >
+          자세히 보기 <span aria-hidden>→</span>
+        </Link>
+      )}
     </>
   )
 }

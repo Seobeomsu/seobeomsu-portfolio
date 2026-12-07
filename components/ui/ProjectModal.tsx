@@ -1,10 +1,16 @@
 'use client'
 import { useEffect, useRef } from 'react'
+import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { Project } from '@/data/projects'
 import { primaryLinks } from '@/components/ui/ProjectCardBody'
 
-interface Props { project: Project; onClose: () => void }
+interface Props {
+  project: Project
+  onClose: () => void
+  /** 상세 페이지 주소. 있으면 '자세히 보기 →' 링크가 붙는다(배포 빌드에서는 공개된 상세만). */
+  detailHref?: string
+}
 
 const TYPE_LABEL: Record<string, string> = {
   graduation: '졸업작품',
@@ -12,7 +18,7 @@ const TYPE_LABEL: Record<string, string> = {
   personal: '개인 프로젝트',
 }
 
-export default function ProjectModal({ project, onClose }: Props) {
+export default function ProjectModal({ project, onClose, detailHref }: Props) {
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
 
@@ -114,6 +120,14 @@ export default function ProjectModal({ project, onClose }: Props) {
           </div>
 
           <div className="flex flex-wrap gap-2">
+            {detailHref && (
+              <Link
+                href={detailHref}
+                className="inline-flex items-center gap-2 font-mono text-[13px] text-ink bg-signal border border-signal px-4 py-2 rounded-sm hover:bg-signal/85 transition-colors"
+              >
+                자세히 보기 <span aria-hidden>→</span>
+              </Link>
+            )}
             {/* 운영 링크(links 또는 liveUrl)가 주 링크, github는 보조 링크 */}
             {primaryLinks(project).map((l) => (
               <a
