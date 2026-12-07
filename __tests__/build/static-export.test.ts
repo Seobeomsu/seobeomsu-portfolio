@@ -11,6 +11,8 @@ import path from 'node:path'
 import { allProjects, projects, type Project } from '@/data/projects'
 import { allProjectsEn, projectsEn } from '@/data/en/projects'
 import { detailRouteIds, projectDetails, publishedDetails } from '@/data/projectDetails'
+import { experiences } from '@/data/experience'
+import { experiencesEn } from '@/data/en/experience'
 
 const indexHtml = path.join(process.cwd(), 'out', 'index.html')
 const enIndexHtml = path.join(process.cwd(), 'out', 'en', 'index.html')
@@ -29,12 +31,12 @@ function decode(html: string) {
     .replace(/&gt;/g, '>')
 }
 
-const pages: { name: string; file: string; lang: string; h1: string; shown: Project[]; all: Project[]; other: Project[] }[] = [
-  { name: 'out/index.html', file: indexHtml, lang: 'ko', h1: '문제를 정의하고', shown: projects, all: allProjects, other: projectsEn },
-  { name: 'out/en/index.html', file: enIndexHtml, lang: 'en', h1: 'I define problems', shown: projectsEn, all: allProjectsEn, other: projects },
+const pages: { name: string; file: string; lang: string; h1: string; shown: Project[]; all: Project[]; other: Project[]; timeline: { title: string }[] }[] = [
+  { name: 'out/index.html', file: indexHtml, lang: 'ko', h1: '문제를 정의하고', shown: projects, all: allProjects, other: projectsEn, timeline: experiences },
+  { name: 'out/en/index.html', file: enIndexHtml, lang: 'en', h1: 'I define problems', shown: projectsEn, all: allProjectsEn, other: projects, timeline: experiencesEn },
 ]
 
-d.each(pages)('정적 내보내기 ($name)', ({ file, lang, h1, shown, all, other }) => {
+d.each(pages)('정적 내보내기 ($name)', ({ file, lang, h1, shown, all, other, timeline }) => {
   const html = hasBuild && fs.existsSync(file) ? decode(fs.readFileSync(file, 'utf8')) : ''
 
   it('파일이 있다', () => {
@@ -55,6 +57,11 @@ d.each(pages)('정적 내보내기 ($name)', ({ file, lang, h1, shown, all, othe
 
   it('정적 HTML에는 3D 캔버스가 없다 (3D는 기능 감지 뒤 브라우저에서만)', () => {
     expect(html).not.toMatch(/<canvas[^>]*content="drawable"/)
+  })
+
+  it('시안 B(?proto=space)와 상관없이 정적 HTML에는 2D 히어로·타임라인이 그대로 있다', () => {
+    expect(html).toMatch(new RegExp(`<h1[^>]*>[\s\S]*${h1}`))
+    for (const e of timeline) expect(html).toContain(e.title)
   })
 
   it('draft 프로젝트는 배포 빌드에 들어가지 않는다', () => {

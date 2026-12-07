@@ -27,21 +27,7 @@ export const uiEn: UiStrings = {
   hero: {
     status: '// Backend developer · open to opportunities',
     tagline: '01 — From problems to structure.',
-    headline: (
-      <>
-        <span className="reveal block" style={{ ['--d' as string]: '0.18s' }}>I define problems</span>
-        <span className="reveal block" style={{ ['--d' as string]: '0.26s' }}>
-          and{' '}
-          <span className="relative whitespace-nowrap text-signal">
-            <span className="text-signal/60 font-mono font-normal">[</span>
-            solve
-            <span className="text-signal/60 font-mono font-normal">]</span>
-          </span>{' '}
-          them structurally
-          <span className="cursor-blink text-signal font-normal ml-1">▊</span>
-        </span>
-      </>
-    ),
+    headline: { line1: 'I define problems', before: 'and ', bracket: 'solve', after: ' them structurally' },
     subcopy: [
       'Java & Spring Boot backend developer',
       'I take a problem from user-centered definition all the way to system architecture.',
@@ -116,6 +102,7 @@ export const uiEn: UiStrings = {
         Experience &amp; <span className="text-signal">education</span>
       </>
     ),
+    timelineLabel: 'Experience and education timeline (chronological)',
   },
   contact: {
     heading: (

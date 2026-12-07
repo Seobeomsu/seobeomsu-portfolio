@@ -44,7 +44,8 @@ export interface UiStrings {
   hero: {
     status: string
     tagline: string
-    headline: ReactNode
+    /** h1 두 줄. 둘째 줄은 before [bracket] after — 2D 히어로와 시안 B 3D 히어로(heroParts.tsx)가 같이 쓴다 */
+    headline: { line1: string; before: string; bracket: string; after: string }
     subcopy: string[]
     metrics: { value: number; prefix: string; suffix: string; label: string; dir: string; ctx: string }[]
     provenLabel: string
@@ -85,7 +86,11 @@ export interface UiStrings {
     visitSite: string
     viewGithub: string
   }
-  experience: { heading: ReactNode }
+  experience: {
+    heading: ReactNode
+    /** 시안 B 3D 타임라인 목록의 접근성 이름 */
+    timelineLabel: string
+  }
   contact: { heading: ReactNode; intro: string; resumeLabel: string }
 }
 
@@ -106,21 +111,7 @@ export const uiKo: UiStrings = {
   hero: {
     status: '// 백엔드 개발자 · 구직 중',
     tagline: '01 — 문제를 구조로.',
-    headline: (
-      <>
-        <span className="reveal block" style={{ ['--d' as string]: '0.18s' }}>문제를 정의하고</span>
-        <span className="reveal block" style={{ ['--d' as string]: '0.26s' }}>
-          구조로{' '}
-          <span className="relative whitespace-nowrap text-signal">
-            <span className="text-signal/60 font-mono font-normal">[</span>
-            해결
-            <span className="text-signal/60 font-mono font-normal">]</span>
-          </span>
-          합니다
-          <span className="cursor-blink text-signal font-normal ml-1">▊</span>
-        </span>
-      </>
-    ),
+    headline: { line1: '문제를 정의하고', before: '구조로 ', bracket: '해결', after: '합니다' },
     subcopy: ['Java · Spring Boot 백엔드 개발자', '사용자 관점의 문제 정의부터 시스템 아키텍처 설계까지 직접 이어냅니다.'],
     metrics: [
       { value: 80, prefix: '−', suffix: '%', label: '파일 트래픽', dir: 'S3/CloudFront 재설계', ctx: 'RAILDOCK' },
@@ -185,6 +176,7 @@ export const uiKo: UiStrings = {
         경력 / <span className="text-signal">학력</span>
       </>
     ),
+    timelineLabel: '경력·학력 타임라인 (시간순)',
   },
   contact: {
     heading: (

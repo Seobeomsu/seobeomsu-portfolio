@@ -28,20 +28,24 @@ interface Props {
   tabbable?: boolean
   /** 상세 페이지 주소 (2D 그리드에서만 넘긴다) */
   detailHref?: string
+  /** 오른쪽 위 자리를 다른 버튼(시안 A의 '미리 해보기')에 내준다 */
+  hideIndex?: boolean
 }
 
 /** 프로젝트 카드 안쪽 내용. 클릭 처리(상세 열기)는 바깥 틀이 맡는다. */
-export default function ProjectCardBody({ project, index, compact, tabbable = true, detailHref }: Props) {
+export default function ProjectCardBody({ project, index, compact, tabbable = true, detailHref, hideIndex }: Props) {
   const tabIndex = tabbable ? undefined : -1
   const t = useContent().ui.card
   return (
     <>
       {/* 인덱스 마커 */}
-      <span className="absolute top-4 right-4 font-mono text-[10px] text-muted">
-        {String(index + 1).padStart(2, '0')}
-      </span>
+      {!hideIndex && (
+        <span className="absolute top-4 right-4 font-mono text-[10px] text-muted">
+          {String(index + 1).padStart(2, '0')}
+        </span>
+      )}
 
-      <div className="flex flex-wrap items-center gap-1.5 mb-3">
+      <div className={`flex flex-wrap items-center gap-1.5 mb-3 ${hideIndex ? 'pr-28' : ''}`}>
         <span className="font-mono text-[10px] tracking-wider text-signal border border-signal/25 bg-signal/[0.06] px-2 py-0.5 rounded-sm w-fit">
           {t.typeLabel[project.type]}
         </span>

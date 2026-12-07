@@ -8,6 +8,8 @@ import ProjectModal from '@/components/ui/ProjectModal'
 import SectionHeader from '@/components/ui/SectionHeader'
 import ProjectCardBody, { cardFrameClass } from '@/components/ui/ProjectCardBody'
 import ProjectsGallery3D from '@/components/sections/ProjectsGallery3D'
+import LiveCardBody from '@/components/ui/LiveCardBody'
+import { liveDemoKind, readLiveProto } from '@/lib/liveProto'
 import {
   prefersReducedMotion,
   readViewPreference,
@@ -76,6 +78,10 @@ export default function Projects({ detailIds = [] }: { detailIds?: string[] }) {
   const reducedMotion = useSyncExternalStore(subscribeMedia(REDUCE_Q), prefersReducedMotion, serverFalse)
   const wide = useSyncExternalStore(subscribeMedia(WIDE_Q), isWide, serverFalse)
   const storedView = useSyncExternalStore(noopSubscribe, readViewPreference, serverNull)
+  // 시안 A(살아 있는 카드): ?proto=live(또는 both) 일 때만. 정적 HTML·서버 스냅샷에서는 꺼져 있다.
+  // 휴대폰(<768)·지원하지 않는 브라우저에서는 아래 2D 그리드 카드 안에서 같은 맛보기가 열린다.
+  const live = useSyncExternalStore(noopSubscribe, readLiveProto, serverFalse)
+  const [gridDemo, setGridDemo] = useState<string | null>(null)
   const [chosen, setChosen] = useState<View | null>(null)
   const [failed, setFailed] = useState(false)
   const headingRef = useRef<HTMLDivElement>(null)
@@ -143,6 +149,8 @@ export default function Projects({ detailIds = [] }: { detailIds?: string[] }) {
                 onOpen={setSelected}
                 onFail={onFail}
                 reducedMotion={reducedMotion}
+                live={live}
+                paused={selected !== null}
               />
             </Gallery3DBoundary>
           </div>
@@ -158,7 +166,18 @@ export default function Projects({ detailIds = [] }: { detailIds?: string[] }) {
                   onClick={() => setSelected(project)}
                   className={`group relative cursor-pointer rounded-md p-5 border flex flex-col transition-colors ${cardFrameClass(project)}`}
                 >
-                  <ProjectCardBody project={project} index={i} detailHref={hrefFor(project.id)} />
+                  {live && liveDemoKind(project.id) ? (
+                    <LiveCardBody
+                      project={project}
+                      index={i}
+                      open={gridDemo === project.id}
+                      onToggle={() => setGridDemo((cur) => (cur === project.id ? null : project.id))}
+                      animate={gridDemo === project.id && !reducedMotion && selected === null}
+                      swapAnim={!reducedMotion}
+                    />
+                  ) : (
+                    <ProjectCardBody project={project} index={i} detailHref={hrefFor(project.id)} />
+                  )}
                 </motion.div>
               ))}
             </div>
@@ -166,7 +185,13 @@ export default function Projects({ detailIds = [] }: { detailIds?: string[] }) {
         )}
       </section>
       {selected && (
-        <ProjectModal project={selected} onClose={() => setSelected(null)} detailHref={hrefFor(selected.id)} />
+        <ProjectModal
+          project={selected}
+          onClose={() => setSelected(null)}
+          detailHref={hrefFor(selected.id)}
+          live={live}
+          reducedMotion={reducedMotion}
+        />
       )}
     </>
   )

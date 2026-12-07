@@ -3,6 +3,7 @@ import {
   lookAt,
   mul,
   perspective,
+  rotationX,
   rotationY,
   scaling,
   transformPoint,
@@ -26,6 +27,10 @@ describe('mat4', () => {
 
   it('rotationY(90°)는 +x를 -z로 돌린다 (오른손 좌표계)', () => {
     close(transformPoint(rotationY(Math.PI / 2), 1, 0, 0), [0, 0, -1])
+  })
+
+  it('rotationX(90°)는 +y를 +z(카메라 쪽)로 돌린다', () => {
+    close(transformPoint(rotationX(Math.PI / 2), 0, 1, 0), [0, 0, 1])
   })
 
   it('카메라 정면의 원점은 화면(CSS px) 가운데로 간다', () => {

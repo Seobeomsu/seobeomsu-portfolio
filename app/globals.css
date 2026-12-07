@@ -79,8 +79,16 @@ body {
 }
 .cursor-blink { animation: blink 1.05s steps(1) infinite; }
 
+/* 시안 A: 2D 카드에서 맛보기 ↔ 카드 내용이 바뀔 때 (3D 회랑은 이 대신 WebGL로 카드를 뒤집는다 — 텍스처를 프레임마다 다시 올리지 않게) */
+@keyframes demo-swap {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+.demo-swap { animation: demo-swap 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
 @media (prefers-reduced-motion: reduce) {
   .reveal { animation: none; }
+  .demo-swap { animation: none; }
   .cursor-blink { animation: none; }
   html { scroll-behavior: auto; }
 }
