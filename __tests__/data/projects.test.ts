@@ -1,4 +1,5 @@
 import { projects, allProjects, type Project } from '@/data/projects'
+import { ACCOUNT_IDS, TOOL_NAMES, denyPattern } from '@/test-utils/denyList'
 
 describe('임시(draft)·새 프로젝트', () => {
   it('테스트·배포 빌드에서는 draft가 화면 목록에서 빠진다', () => {
@@ -14,7 +15,13 @@ describe('임시(draft)·새 프로젝트', () => {
   it('행운토끼 문안에 발송 규모·수신자 선정·탐지 회피·계정 아이디가 드러나지 않는다', () => {
     const lr = allProjects.find((p) => p.id === 'lucky-rabbit')!
     const text = [lr.title, lr.subtitle, lr.description, lr.story, lr.achievement, ...lr.stacks].join(' ')
-    expect(text).not.toMatch(/무작위|랜덤|random|우회|해시태그|lucky_rabbit_0710|BlueStacks|블루스택/i)
+    const deny = denyPattern(['무작위', '랜덤', 'random', '우회', '해시태그'], [...ACCOUNT_IDS, ...TOOL_NAMES])
+    // 금지어 목록이 제대로 풀렸는지(빈 문자열·깨진 글자면 검사가 헛돈다)
+    for (const name of [...ACCOUNT_IDS, ...TOOL_NAMES]) {
+      expect(name.length).toBeGreaterThan(2)
+      expect(`앞 ${name} 뒤`).toMatch(deny)
+    }
+    expect(text).not.toMatch(deny)
     expect(text).not.toMatch(/[0-9,]+\s*(건|명)/)
   })
 })

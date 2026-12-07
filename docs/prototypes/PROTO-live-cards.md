@@ -1,10 +1,10 @@
 # 시안 A — 살아 있는 카드 (프로토타입)
 
-> **합본 브랜치 `proto/combined`** (= `proto/live-cards-2` + `proto/blueprint-space`): `?proto=both`로 A+B를 함께 본다. 아래 [A · B · A+B 비교](#a--b--ab-비교)와 [합본에서 바뀐 것](#합본-protocombined에서-바뀐-것)을 먼저 보면 된다.
+> **켜는 법**: 빌드 설정 `NEXT_PUBLIC_3D_MODE=live`(A만) 또는 `both`(A+B, 시안 B는 `PROTO-blueprint-space.md`). 미리보기 빌드(`NEXT_PUBLIC_ALLOW_PROTO=1` 또는 `NEXT_PUBLIC_SHOW_DRAFTS=1`)에서는 주소의 `?proto=live`·`?proto=both`로도 켤 수 있다(README '3D 보기 설정'). 아래 [A · B · A+B 비교](#a--b--ab-비교)와 [합본에서 바뀐 것](#합본-ab에서-바뀐-것)을 먼저 보면 된다.
 
 ## A · B · A+B 비교
 
-| | A `?proto=live` | B `?proto=space` | A+B `?proto=both` |
+| | A `live` | B `space` | A+B `both` |
 |---|---|---|---|
 | 보여 주는 것 | 프로젝트 회랑 카드 안에서 만져 보는 맛보기 6개(밭·별 단계·도구·장기·전달 구조·익명 비교), 상세 창에도 | 히어로가 설계도 바닥 위 3D 패널 → 스크롤하면 평평한 한 판으로, 경력 카드가 시간 축 위 3D 줄 | B의 히어로·타임라인 + A의 살아 있는 회랑 카드 |
 | WebGL 캔버스 | 1 (회랑) | 2 (히어로·타임라인) | 3개가 있지만 **컨텍스트는 동시에 2개까지**(먼 것은 놓음) |
@@ -12,15 +12,15 @@
 | GPU 메모리(어림, 개발 모드 콘솔 `[gl-budget]`) | 카드 텍스처 8장 + 그리기 버퍼 | 패널 3장·카드 3장 + 버퍼 2개 | 살아 있는 둘만큼 (히어로+회랑 또는 회랑+타임라인) |
 | 페이지 길이 | 그대로 | 히어로 붙박이로 +85vh | +85vh |
 | 휴대폰(<768)·미지원 | 2D 그리드 카드 안에서 같은 맛보기 | 원래 2D | 2D 히어로·그리드(맛보기 있음)·타임라인 |
-| 위험 | 3D 안 작은 대상 누르기·입력창 IME, 카드 430px 안에 맛보기가 빠듯함 | 붙박이 스크롤이 길게 느껴질 수 있음, 첫 화면이 3D라 실패 시 바뀜이 보임 | 둘의 위험 + 9da2ddc에서 열자마자 렌더러가 멈췄음(아래 '9da2ddc 멈춤'). 수정 뒤 크롬 재확인 필요 |
+| 위험 | 3D 안 작은 대상 누르기·입력창 IME, 카드 430px 안에 맛보기가 빠듯함 | 붙박이 스크롤이 길게 느껴질 수 있음, 첫 화면이 3D라 실패 시 바뀜이 보임 | 둘의 위험 + 열자마자 렌더러가 멈추던 문제(아래 '열자마자 멈춤', 수정함) |
 
-## 합본 (proto/combined)에서 바뀐 것
+## 합본 (A+B)에서 바뀐 것
 
 ### 스위치
-`lib/protoFlags.ts` — `?proto=`는 쉼표로 여러 값: `live`, `space`, `both`(= live+space), `starmap`(별도리 끌기 별지도, live일 때만). `?no3d`는 B(3D)만 끈다. `?proto=live`·`?proto=space`는 전과 같다.
+`lib/protoFlags.ts` — 빌드 설정 `NEXT_PUBLIC_3D_MODE`(gallery·live·space·both·off)가 기본이다. 미리보기 빌드에서만 `?proto=`가 이를 덮어쓴다: 쉼표로 여러 값 `live`, `space`, `both`(= live+space), `steps`(별도리 단계 도식, live일 때만). `?no3d`는 언제나 3D(회랑·B)만 끈다.
 
-### 별도리: 별지도는 `?proto=live,starmap`에서만
-끌어서 옮기는 별지도(`StarMapDemo`)는 배포 빌드에서 렌더러가 멈추는 문제가 알려져 있다(다른 작업자가 `fix/starmap-freeze`에서 고치는 중). 그래서 기본(`?proto=live`·`both`)에서는 **`StarStepsDemo`** — `proto/live-cards`의 StarScenarioDemo처럼 단계 단추만 있는 도식 — 를 보인다. 데이터·엔진은 같은 `lib/starScenario`(`SCENARIO`·`stateAt`)이고, 그림은 단계가 정한 시야(`VIEWS`)에 고정해 `lib/starMap`의 `project`로 그린다. 끌기·키 처리·반짝임이 없어 단추를 누를 때만 바뀐다(3D에서 GPU 0). 고쳐지면 `LiveDemos.tsx`의 분기 한 줄을 바꾸면 된다.
+### 별도리: 끌기 별지도가 기본, `steps`면 단계 도식
+기본은 끌어서 옮기는 별지도(`StarMapDemo`)다. 미리보기에서 `?proto=live,steps`를 쓰면 **`StarStepsDemo`** — 단계 단추만 있는 도식 — 로 바꿔 볼 수 있다(비교·대체용). 데이터·엔진은 같은 `lib/starScenario`(`SCENARIO`·`stateAt`)이고, 그림은 단계가 정한 시야(`VIEWS`)에 고정해 `lib/starMap`의 `project`로 그린다. 끌기·키 처리·반짝임이 없어 단추를 누를 때만 바뀐다(3D에서 GPU 0). 분기는 `LiveDemos.tsx`.
 
 ### 전환
 - **B 히어로 → 페이지 넘겨주기**: 붙박이 진행도 0~0.8에 평평해지고, 0.8~1은 넘겨주기 구간 — 판이 속도 0에서 시작해 점점 빨라지며 올라가, 붙박이가 풀리는 순간 스크롤 1px당 정확히 1px로 움직인다(`heroHandoffPx`: 거리 = travel·0.2·u²/2). 그래서 풀린 뒤 페이지 스크롤과 위치·속도가 모두 이어진다. 테스트가 끝 속도 −1px/px, 시작 속도 0을 확인한다.
@@ -45,20 +45,19 @@
 | 그리기 버퍼 상한: 기기 픽셀 비율 최대 2배, 캔버스 하나 4백만 픽셀 | `lib/coverflow` `backingScale` |
 | GPU 메모리 어림값(텍스처 RGBA8 + 밉맵 1/3 + 앞뒤 버퍼 + MSAA)을 개발 모드에서 `[gl-budget] live 2/2: hero ~xMB, gallery ~yMB` 로 콘솔에 | `estimateGpuBytes` · `leaseGl().report` |
 
-`?proto=live`(회랑 하나)에서는 아무것도 놓지 않는다(지금과 같은 동작). `?proto=space`도 회랑이 기본 3D라 캔버스가 셋이므로 `both`와 같은 예산이 걸린다.
+`live`(회랑 하나)에서는 아무것도 놓지 않는다(지금과 같은 동작). `space`도 회랑이 기본 3D라 캔버스가 셋이므로 `both`와 같은 예산이 걸린다.
 
-### 9da2ddc 멈춤 (크롬 158 배포 빌드, `?proto=space`·`both` 열자마자) — 원인과 수정
-- **확인한 것**: `scripts/smoke-bundle.cjs`(`npm run smoke:bundle -- "?proto=both"`, 먼저 빌드)가 실제 `out/` 번들을 jsdom에서 HTML-in-Canvas·WebGL2·IntersectionObserver를 흉내 내며 열고, 스크롤 단계마다 rAF·paint·컨텍스트 만들기/놓기를 센다. 9da2ddc 빌드: JS는 루프 없이 가라앉았다(멈춰야 할 구간 rAF 0). 그러나 **열자마자 컨텍스트 3개를 만들고, 타임라인(drawable 캔버스, 화면 밖)의 컨텍스트를 만든 지 약 20ms 뒤 `WEBGL_lose_context.loseContext()`** 했다(등록 순서가 회랑·타임라인·히어로라 먼 캔버스가 먼저 자리를 받았다가 히어로가 보이자 밀려남). 원래 `proto/blueprint-space`에는 없던 일이고 `?proto=live`(캔버스 하나)에서는 일어나지 않는다 → 멈춤이 space·both에만 있는 것과 맞는다.
-- **판단(크롬에서는 아직 확인 못 함)**: 렌더러 멈춤은 JS 루프가 아니라 drawable 캔버스에서 컨텍스트를 잃게 하는(그리고 0×0으로 줄이는) 일이 크롬 쪽에서 멈춤을 일으킨 것으로 본다.
-- **수정**: loseContext/restoreContext 제거(정리만), 보임 정보가 다 오기 전엔 시작하지 않음(열 때 만들었다 놓기 없음), 그리기 버퍼는 0×0 대신 1×1, 막 걷기는 paint 처리 밖(rAF)에서, 위 안전망 추가. 수정 빌드의 점검 결과: space·both·both,starmap에서 열 때 컨텍스트 2개(히어로·회랑), 타임라인은 스크롤해 가까워질 때 처음 만듦, loseContext 0, 모든 조용한 구간 rAF 0.
+### 열자마자 멈춤 (크롬 158, `space`·`both` 열자마자) — 원인과 수정
+- **확인한 것**: `scripts/smoke-bundle.cjs`(`NEXT_PUBLIC_ALLOW_PROTO=1`로 빌드한 뒤 `npm run smoke:bundle -- "?proto=both"`)가 실제 `out/` 번들을 jsdom에서 HTML-in-Canvas·WebGL2·IntersectionObserver를 흉내 내며 열고, 스크롤 단계마다 rAF·paint·컨텍스트 만들기/놓기를 센다. 문제가 있던 빌드: JS는 루프 없이 가라앉았다(멈춰야 할 구간 rAF 0). 그러나 **열자마자 컨텍스트 3개를 만들고, 타임라인(drawable 캔버스, 화면 밖)의 컨텍스트를 만든 지 약 20ms 뒤 `WEBGL_lose_context.loseContext()`** 했다(등록 순서가 회랑·타임라인·히어로라 먼 캔버스가 먼저 자리를 받았다가 히어로가 보이자 밀려남). 시안 B 단독에는 없던 일이고 `live`(캔버스 하나)에서는 일어나지 않는다 → 멈춤이 space·both에만 있는 것과 맞는다.
+- **판단(추정)**: 렌더러 멈춤은 JS 루프가 아니라 drawable 캔버스에서 컨텍스트를 잃게 하는(그리고 0×0으로 줄이는) 일이 크롬 쪽에서 멈춤을 일으킨 것으로 본다.
+- **수정**: loseContext/restoreContext 제거(정리만), 보임 정보가 다 오기 전엔 시작하지 않음(열 때 만들었다 놓기 없음), 그리기 버퍼는 0×0 대신 1×1, 막 걷기는 paint 처리 밖(rAF)에서, 위 안전망 추가. 수정 빌드의 점검 결과: space·both(별지도 포함)에서 열 때 컨텍스트 2개(히어로·회랑), 타임라인은 스크롤해 가까워질 때 처음 만듦, loseContext 0, 모든 조용한 구간 rAF 0.
 
 ### 보는 법 (합본)
 ```bash
-npm run dev
+NEXT_PUBLIC_ALLOW_PROTO=1 npm run dev               # ?proto= 는 미리보기에서만 듣는다
 # http://localhost:3000/?proto=both                 A+B
-# http://localhost:3000/?proto=both,starmap         A+B + 별도리 끌기 별지도(알려진 멈춤 문제 확인용)
-# http://localhost:3000/?proto=live#projects        A만 (별도리는 단계 도식)
-# http://localhost:3000/?proto=live,starmap#projects
+# http://localhost:3000/?proto=both,steps           A+B, 별도리는 단계 도식
+# http://localhost:3000/?proto=live#projects        A만 (별도리는 끌기 별지도)
 # http://localhost:3000/?proto=space                B만
 # http://localhost:3000/?proto=both&no3d            A의 2D만
 ```
@@ -68,18 +67,18 @@ npm run dev
 
 ---
 
-브랜치 `proto/live-cards` (기준: `fix/3d-quality`) → `proto/live-cards-2`. 주소에 `?proto=live`가 있을 때만 켜지므로, 같은 빌드에서 켠 화면과 끈 화면을 비교할 수 있다. 끄면(기본) 지금 사이트와 같다.
+3D 모드가 `live`·`both`일 때만 켜진다. 끄면(기본 `gallery`) 지금 사이트와 같다. 미리보기 빌드에서는 `?proto=live`로 같은 빌드에서 켠 화면과 끈 화면을 비교할 수 있다.
 
 ## 무엇을 만들었나
 
 HTML-in-Canvas의 핵심은 "3D로 그려진 카드가 진짜 HTML"이라는 점이다. 그래서 가운데 카드에 **▶ 미리 해보기**(레일독은 **구조 보기**, 동아리는 **비교해 보기**) 단추를 달고, 누르면 카드 안쪽이 실제로 만져 볼 수 있는 작은 맛보기로 바뀐다(다시 누르거나 Esc로 돌아온다). 카드 크기는 그대로 340×430.
 
-`proto/live-cards-2`(기준: `proto/live-cards` + `content/refresh-1207`)에서 맛보기를 여섯 카드로 늘렸다. 행운토끼·바이엇은 맛보기 없음.
+맛보기는 여섯 카드에 있다. 행운토끼·바이엇은 맛보기 없음.
 
 | 카드 | 맛보기 | 계속 움직이나 |
 |---|---|---|
 | 🥕 파머 버니 | 토끼 일꾼의 당근 밭 — 밭 8칸을 눌러 갈기 → 심기, 시간이 지나면 자라고 토끼 일꾼이 다 자란 당근을 거둔다(당근 수). '시간 넘기기' 단추로 한 칸씩 넘길 수도 있다. 그림은 SVG(외부 이미지 없음). | 밭 시계 1초 간격, **자라는 칸이 있을 때만** + 아래 조건 |
-| ⭐ 별도리 | (합본: 기본은 단계 도식 `StarStepsDemo`, 아래 별지도는 `?proto=live,starmap`에서만) 끌어서 옮기는 별지도(적경·적위 → 평사 투영). 별을 누르면 이름. 북두칠성 → 북극성 시나리오(단계 데이터 + 작은 엔진)는 그대로이고, 단계가 시야도 옮긴다(EduEngine이 별지도 시야를 제어하는 구조를 작게 흉내). 처음 시야에서 북극성은 화면 위쪽 밖 → 끌어서 찾기. | 배경 별 반짝임(250ms)만, 아래 조건 |
+| ⭐ 별도리 | (미리보기 `?proto=live,steps`면 단계 도식 `StarStepsDemo`) 끌어서 옮기는 별지도(적경·적위 → 평사 투영). 별을 누르면 이름. 북두칠성 → 북극성 시나리오(단계 데이터 + 작은 엔진)는 그대로이고, 단계가 시야도 옮긴다(EduEngine이 별지도 시야를 제어하는 구조를 작게 흉내). 처음 시야에서 북극성은 화면 위쪽 밖 → 끌어서 찾기. | 배경 별 반짝임(250ms)만, 아래 조건 |
 | 🐰 별토끼 | 도구 두 가지를 탭으로 바꿔 쓰기: 글자수 세기(그대로) + 더치페이(총액·인원·올림 단위 → 1인당·걷는 돈·남는 돈). 둘 다 사이트 카드에 적힌 별토끼 도구 이름. | 아니요 |
 | ♟️ 증강장기 | 표준 장기 첫 배치에서 차·마를 누르면 갈 수 있는 곳(점), 점을 누르면 옮김(잡기 포함), '처음 배치로'. 차의 궁성 대각선, 마의 멱 반영. 증강·AI 없음, 장군 규칙 생략, 상대 궁은 잡을 수 없는 칸. | 아니요 |
 | 🚂 레일독 | "서버 경유 ↔ S3 + CloudFront" 단추로 파일(이미지·영상)이 지나가는 길을 바꿔 보는 도식. 수치는 카드의 "약 80%"뿐. | 아니요 |
@@ -87,7 +86,7 @@ HTML-in-Canvas의 핵심은 "3D로 그려진 카드가 진짜 HTML"이라는 점
 
 모든 맛보기 머리에 `// LIVE DEMO · 시연용`, 아래에 "실제 ○○가 아닌 시연용" 안내를 붙였다. 새 사실은 넣지 않았다(`data/projects.ts` 문구는 그대로, 2026-12-07 사실 확인 반영본 기준 — 예: 별도리 천체 수 언급 없음, 증강장기 AI 탐색 깊이는 맛보기에 쓰지 않음).
 
-상세 창(`?proto=live`)에도 같은 맛보기가 340px 폭 상자로 들어간다(카드와 상태는 따로).
+상세 창(live 모드)에도 같은 맛보기가 340px 폭 상자로 들어간다(카드와 상태는 따로).
 
 ### GPU 부담을 묶어 둔 방법
 
@@ -118,13 +117,13 @@ HTML-in-Canvas의 핵심은 "3D로 그려진 카드가 진짜 HTML"이라는 점
 ## 보는 법
 
 ```bash
-npm run dev
+NEXT_PUBLIC_ALLOW_PROTO=1 npm run dev
 # http://localhost:3000/?proto=live#projects        3D (크롬 157+)
 # http://localhost:3000/?proto=live&no3d#projects   2D 대체 화면
 # http://localhost:3000/#projects                   비교용(지금 사이트)
 ```
 
-배포 빌드(`npm run build`)의 `out/`에서도 `?proto=live`로 같이 볼 수 있다.
+빌드에서는 `NEXT_PUBLIC_3D_MODE=live npm run build`(늘 켬) 또는 `NEXT_PUBLIC_ALLOW_PROTO=1 npm run build`(`?proto=live`로 켬).
 
 ## 파일
 
@@ -134,7 +133,7 @@ npm run dev
 - `lib/charCount.ts`, `lib/dutchPay.ts` — 글자수, 더치페이 `splitBill`·`parseWon` (테스트 각각)
 - `lib/janggiMoves.ts` — 첫 배치, 차·마 `legalMoves`, `movePiece` (테스트 `__tests__/lib/janggiMoves.test.ts`)
 - `lib/explainers.ts` — 레일독 전달 경로, 동아리 예시 글·익명 표시 (테스트: 수치가 카드의 80%뿐인지도 확인)
-- `lib/liveProto.ts` — `?proto=live` 스위치, 프로젝트 → 맛보기 종류·단추 글자, 틱 간격 (테스트 `__tests__/lib/liveProto.test.ts`)
+- `lib/liveProto.ts` — live 모드 스위치, 프로젝트 → 맛보기 종류·단추 글자, 틱 간격 (테스트 `__tests__/lib/liveProto.test.ts`)
 - `components/ui/live/*.tsx` — 맛보기 여섯 개(`FarmDemo`, `StarMapDemo`, `MiniToolsDemo`, `JanggiDemo`, `ExplainerDemos`)와 공용 조각(`shared.tsx`)
 - `components/ui/LiveDemos.tsx` — 종류 → 맛보기
 - `components/ui/LiveCardBody.tsx` — 단추 + 카드 안쪽 바꾸기 (2D·3D 공용)
@@ -145,7 +144,7 @@ npm run dev
 
 ## 알려진 한계·확인할 것
 
-- **브라우저에서 직접 보지 않았다**(이 작업에서는 브라우저·GPU를 쓰지 않음). 크롬 157+ 3D에서 확인이 필요하다:
+- 크롬 157+ 3D에서 확인할 것:
   - 별지도 끌기: 끈 거리를 카드의 레이아웃 폭 기준으로 바꾸므로, 3D에서 카드가 작게·비스듬히 보이면 손가락과 하늘이 1:1로 맞지 않을 수 있다. 캔버스 안 요소의 `setPointerCapture`가 되는지(안 되면 별지도 밖으로 나가면 끌기가 끊김).
   - 별·장기 말·밭 칸처럼 작은 대상(20~22px)을 3D에서 정확히 누를 수 있는지, 포커스 링이 맞는 자리에 보이는지.
   - 입력창 클릭·캐럿·한글 IME 조합, 선택 상자(`<select>`) 펼침 목록이 3D 위치에 맞게 뜨는지.

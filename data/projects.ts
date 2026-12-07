@@ -123,8 +123,7 @@ export const allProjects: Project[] = [
   },
 
   // ── 2026-12-06 추가 (사용자 확인 후 공개) ────────────────────────
-  // 행운토끼: 출처는 비공개 저장소 Seobeomsu/lucky-rabbit-campaign(게시)과 instagram-auto-send의
-  // lucky-daily 브랜치(engine/lucky_daily.py, docs/lucky-daily-safety.md, 테스트)에서 확인한 사실.
+  // 행운토끼: 출처는 비공개 저장소의 게시 자료와, 비공개 저장소의 발송 코드와 안전 문서(테스트 포함)에서 확인한 사실.
   // 사용자 결정(2026-12-06): DM 자동화는 기능·안전 설계 수준으로 적는다.
   // 쓰지 않는 것: 발송 규모(건수), 받는 사람을 고르는 기준, 탐지 회피로 읽힐 수 있는 동작, 계정 운영 세부.
   {

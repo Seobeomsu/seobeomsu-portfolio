@@ -1,5 +1,6 @@
 import { allProjects } from '@/data/projects'
 import { detailRouteIds, projectDetails, publishedDetails, type ProjectDetail } from '@/data/projectDetails'
+import { ACCOUNT_IDS, INTERNAL_NAMES, TOOL_NAMES, denyPattern } from '@/test-utils/denyList'
 
 const textOf = (d: ProjectDetail) =>
   [
@@ -63,7 +64,9 @@ describe('프로젝트 상세 문안 (data/projectDetails.ts)', () => {
   it('행운토끼 상세에 발송 규모·수신자 선정·탐지 회피·에뮬레이터 제품명·계정 아이디가 없다', () => {
     const lr = projectDetails.find((d) => d.id === 'lucky-rabbit')!
     const text = textOf(lr)
-    expect(text).not.toMatch(/무작위|랜덤|random|우회|해시태그|간격|lucky_rabbit_0710|BlueStacks|블루스택|IAG/i)
+    expect(text).not.toMatch(
+      denyPattern(['무작위', '랜덤', 'random', '우회', '해시태그', '간격'], [...ACCOUNT_IDS, ...TOOL_NAMES, ...INTERNAL_NAMES]),
+    )
     expect(text).not.toMatch(/[0-9,]+\s*(건|명|회)/)
   })
 

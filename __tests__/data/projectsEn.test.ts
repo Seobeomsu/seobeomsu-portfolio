@@ -2,6 +2,7 @@ import { allProjects, projects } from '@/data/projects'
 import { allProjectsEn, projectsEn } from '@/data/en/projects'
 import { experiences } from '@/data/experience'
 import { experiencesEn } from '@/data/en/experience'
+import { ACCOUNT_IDS, TOOL_NAMES_EN, denyPattern } from '@/test-utils/denyList'
 
 const HANGUL = /[ㄱ-힝]/
 
@@ -48,7 +49,7 @@ describe('영어 프로젝트 데이터 (data/en/projects.ts)', () => {
   it('행운토끼 영어 문안에도 발송 규모·수신자 선정·탐지 회피·계정 아이디가 드러나지 않는다', () => {
     const lr = allProjectsEn.find((p) => p.id === 'lucky-rabbit')!
     const text = [lr.title, lr.subtitle, lr.description, lr.story, lr.achievement, ...lr.stacks].join(' ')
-    expect(text).not.toMatch(/random|bypass|evad|circumvent|hashtag|lucky_rabbit_0710|BlueStacks/i)
+    expect(text).not.toMatch(denyPattern(['random', 'bypass', 'evad', 'circumvent', 'hashtag'], [...ACCOUNT_IDS, ...TOOL_NAMES_EN]))
     expect(text).not.toMatch(/\d[\d,]*\s*(DMs?|messages|recipients|people|accounts|users)\b/i)
   })
 })
