@@ -24,15 +24,15 @@ export interface Placement {
   dim: number
 }
 
-/** 가운데(current)에서 d장 떨어진 카드의 놓임새 */
-export function placement(d: number): Placement {
+/** 가운데(current)에서 d장 떨어진 카드의 놓임새. visible: 이 거리(카드 수)까지 보인다(화질 단계 low에서 줄인다) */
+export function placement(d: number, visible = VISIBLE): Placement {
   const ad = Math.abs(d)
   const a = Math.min(ad, 1)
   const sign = Math.sign(d)
   const x = sign * (a * CENTER_GAP + Math.max(0, ad - 1) * SPACING)
   const rot = -sign * a * SIDE_ANGLE
   const z = -a * SIDE_DEPTH - Math.max(0, ad - 1) * 0.15
-  const alpha = 1 - Math.min(Math.max(ad - (VISIBLE - 1), 0), 1)
+  const alpha = 1 - Math.min(Math.max(ad - (visible - 1), 0), 1)
   const dim = 1 - 0.42 * a
   return { x, z, rot, alpha, dim }
 }
@@ -96,12 +96,12 @@ export function flipAngle(t: number) {
 export const sideAlphaForFocus = (focus: number) => 1 - 0.65 * smooth(clamp01(focus))
 
 /**
- * 그리기 버퍼 배율. 기기 픽셀 비율을 따르되 최대 2배, 전체 4백만 픽셀을 넘지 않게 줄인다
- * (4K·고배율 화면이나 내장 그래픽에서 메모리·발열을 막기 위함).
+ * 그리기 버퍼 배율. 기기 픽셀 비율을 따르되 최대 maxScale배(기본 2 — 화질 단계 medium 1.25, low 1),
+ * 전체 4백만 픽셀을 넘지 않게 줄인다 (4K·고배율 화면이나 내장 그래픽에서 메모리·발열을 막기 위함).
  */
-export function backingScale(dpr: number, cssW: number, cssH: number, maxPixels = 4_000_000) {
+export function backingScale(dpr: number, cssW: number, cssH: number, maxPixels = 4_000_000, maxScale = 2) {
   const area = Math.max(1, cssW * cssH)
-  return Math.max(0.5, Math.min(dpr || 1, 2, Math.sqrt(maxPixels / area)))
+  return Math.max(0.5, Math.min(dpr || 1, maxScale, Math.sqrt(maxPixels / area)))
 }
 
 export function clampIndex(i: number, n: number) {

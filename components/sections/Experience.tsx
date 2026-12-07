@@ -4,8 +4,11 @@ import { motion, useInView } from 'framer-motion'
 import type { ExperienceItem } from '@/data/experience'
 import SectionHeader from '@/components/ui/SectionHeader'
 import { useContent } from '@/lib/locale'
-import ExperienceSpace from '@/components/space/ExperienceSpace'
 import { SpaceBoundary, useSpaceMode } from '@/components/space/useSpaceMode'
+import { lazyComponent } from '@/components/lazyComponent'
+
+/** 시안 B 3D 타임라인 코드는 켤 때만 받는다 (2D 방문자·첫 화면은 받지 않는다) */
+const ExperienceSpace = lazyComponent(() => import('@/components/space/ExperienceSpace'))
 
 function Timeline({ items, inView }: { items: ExperienceItem[]; inView: boolean }) {
   return (
@@ -43,6 +46,8 @@ export default function Experience() {
     console.warn('[proto-space] 경력 3D를 끄고 2D로 보여 줍니다:', reason)
     setSpaceFailed(true)
   }, [])
+  // 청크가 올 때까지는 2D 타임라인을 그대로 둔다
+  const spaceReady = ExperienceSpace.useReady(space && !spaceFailed, onSpaceFail)
 
   return (
     <section id="experience" ref={ref} className="relative py-24 px-6 sm:px-10 lg:px-20 bg-ink-2 border-t border-line">
@@ -51,9 +56,9 @@ export default function Experience() {
           {ui.experience.heading}
         </SectionHeader>
 
-        {space && !spaceFailed ? (
+        {spaceReady ? (
           <SpaceBoundary onError={onSpaceFail}>
-            <ExperienceSpace items={experiences} onFail={onSpaceFail} />
+            <ExperienceSpace.Component items={experiences} onFail={onSpaceFail} />
           </SpaceBoundary>
         ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12">

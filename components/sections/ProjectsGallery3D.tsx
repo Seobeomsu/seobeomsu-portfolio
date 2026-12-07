@@ -13,6 +13,11 @@
  * - 터치: 가로로 끌면 넘기기, 세로로 움직이면 끌기를 놓아 페이지 스크롤(touch-action: pan-y pinch-zoom). 시차는 마우스만.
  * - 무엇이든 실패하면(설정 중 예외, 컨텍스트 손실, 2.5초 안에 첫 그림이 안 나옴) onFail →
  *   부모가 기존 2D 그리드로 바꾼다.
+ * - 화질 단계(lib/qualityTier): 움직이는 동안 프레임 간격 p90이 1초 넘게 24ms를 넘으면 한 단계 내린다.
+ *   medium: MSAA 끔(컨텍스트 속성이라 캔버스를 한 번 새로 만든다)·배율 ≤1.25·반사 끔, low: 배율 1·굵은 격자만·옆 카드 2장,
+ *   off: onFail → 2D. 세션 동안 다시 올리지 않는다.
+ * - 바닥 격자 색은 CSS 변수 --color-signal을 읽는다(밝은 테마, NEXT_PUBLIC_ENABLE_THEME). 테마가 바뀌면 카드 텍스처도 다시 올린다.
+ * - 부모(Projects)가 React.lazy로 불러온다 — 2D 방문자는 이 코드를 받지 않는다.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Project } from '@/data/projects'
@@ -38,6 +43,9 @@ import {
 import { leaseGl, type GlLease } from '@/lib/glPool'
 import { PAINT_STORM, frameGuard, rateGuard } from '@/lib/loopGuard'
 import { type Mat4, lookAt, mul, perspective, rotationY, scaling, translation, viewport } from '@/lib/mat4'
+import { frameMonitor, tierSettings } from '@/lib/qualityTier'
+import { noteRenderer, reportSlow, useQualityTier } from '@/lib/qualityTierClient'
+import { SIGNAL_FALLBACK, readCanvasColor, subscribeTheme } from '@/lib/theme'
 
 interface Props {
   projects: Project[]
@@ -92,6 +100,8 @@ const FLOOR_FS = `#version 300 es
 precision mediump float;
 in vec2 vXZ;
 uniform float uOffset;
+uniform vec3 uColor; // CSS --color-signal (어두운 테마 #3ee0d0)
+uniform float uDetail; // 1: 잔 격자까지, 0: 굵은 격자만(화질 low)
 out vec4 outColor;
 float grid(vec2 p, float step) {
   vec2 g = abs(fract(p / step - 0.5) - 0.5) / fwidth(p / step);
@@ -99,14 +109,12 @@ float grid(vec2 p, float step) {
 }
 void main() {
   vec2 p = vec2(vXZ.x + uOffset, vXZ.y);
-  float minor = grid(p, 0.5) * 0.35;
-  float major = grid(p, 2.5);
-  float line = max(minor, major);
+  float line = grid(p, 2.5);
+  if (uDetail > 0.5) line = max(grid(p, 0.5) * 0.35, line);
   float dist = length(vec2(vXZ.x * 0.55, vXZ.y + 1.0));
   float fade = 1.0 - smoothstep(2.0, 11.0, dist);
   float a = line * fade * 0.32;
-  vec3 teal = vec3(0.243, 0.878, 0.816);
-  outColor = vec4(teal * a, a);
+  outColor = vec4(uColor * a, a);
 }`
 
 function compile(gl: WebGL2RenderingContext, type: number, src: string) {
@@ -191,6 +199,19 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
   // 시안 A: 맛보기가 열린 카드(가운데 카드만), 캔버스가 화면에 보이는지(안 보이면 반짝임을 멈춘다)
   const [demoOpen, setDemoOpen] = useState<string | null>(null)
   const [onScreen, setOnScreen] = useState(false)
+
+  // 화질 단계: 바뀌면 그리기 설정(ref)만 바꾸고 다시 그린다. MSAA는 컨텍스트 속성이라 바뀔 때만 캔버스를 새로 만든다(key·effect 의존성).
+  // 이 컴포넌트는 브라우저에서만 그려지므로(정적 HTML은 2D) window를 바로 읽어도 된다.
+  const tier = useQualityTier()
+  const settings = tierSettings(tier)
+  const settingsRef = useRef(settings)
+  const onTierChangeRef = useRef<() => void>(() => {})
+  const aa = settings.msaa && window.devicePixelRatio < 2
+  useEffect(() => {
+    settingsRef.current = tierSettings(tier)
+    onTierChangeRef.current()
+    if (tier === 'off') onFail('quality tier off')
+  }, [tier, onFail])
 
   // 애니메이션·입력 상태(렌더마다 바뀌지 않도록 ref)
   const anim = useRef({
@@ -292,7 +313,7 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
     const io = new IntersectionObserver((entries) => setOnScreen(entries.some((e) => e.isIntersecting)))
     io.observe(canvas)
     return () => io.disconnect()
-  }, [live])
+  }, [live, aa])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -315,11 +336,15 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
         c.getContext('webgl2', {
           alpha: true,
           premultipliedAlpha: true,
-          antialias: window.devicePixelRatio < 2,
+          antialias: aa,
           depth: false,
           powerPreference: 'low-power',
         }),
-      start: (g) => setup(g, canvas),
+      start: (g) => {
+        // 소프트웨어 렌더러면 단계가 off가 되고, 위 효과가 onFail → 2D
+        noteRenderer(g)
+        return setup(g, canvas)
+      },
       onFail: failOnce,
     })
     reportTo = lease
@@ -342,7 +367,18 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
         vp: g.getUniformLocation(floorProg, 'uVP'),
         y: g.getUniformLocation(floorProg, 'uY'),
         offset: g.getUniformLocation(floorProg, 'uOffset'),
+        color: g.getUniformLocation(floorProg, 'uColor'),
+        detail: g.getUniformLocation(floorProg, 'uDetail'),
       }
+      let floorColor = readCanvasColor('--color-signal', SIGNAL_FALLBACK)
+      // 테마가 바뀌면: 격자 색을 다시 읽고, 카드 모습(CSS 변수 색)도 모두 다시 올린다
+      let reuploadAll = false
+      const unsubTheme = subscribeTheme(() => {
+        floorColor = readCanvasColor('--color-signal', SIGNAL_FALLBACK)
+        reuploadAll = true
+        st.dirty = true
+        requestFrameRef.current()
+      })
 
       // 단위 사각형 (0..1), 카드 텍스처 좌표와 같다 (y=0이 카드 위쪽)
       const card = quadVao(g, [0, 0, 1, 0, 0, 1, 1, 1])
@@ -363,19 +399,22 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
       // ── 캔버스 크기 ────────────────────────────────────────────
       let cssW = canvas.clientWidth
       let cssH = canvas.clientHeight
+      const resize = () => {
+        const scale = backingScale(window.devicePixelRatio, cssW, cssH, undefined, settingsRef.current.maxScale)
+        const pw = Math.max(1, Math.round(cssW * scale))
+        const ph = Math.max(1, Math.round(cssH * scale))
+        if (canvas.width !== pw || canvas.height !== ph) {
+          canvas.width = pw
+          canvas.height = ph
+        }
+        st.dirty = true
+        requestFrameRef.current()
+      }
       const ro = new ResizeObserver((entries) => {
         for (const entry of entries) {
           cssW = entry.contentRect.width
           cssH = entry.contentRect.height
-          const scale = backingScale(window.devicePixelRatio, cssW, cssH)
-          const pw = Math.max(1, Math.round(cssW * scale))
-          const ph = Math.max(1, Math.round(cssH * scale))
-          if (canvas.width !== pw || canvas.height !== ph) {
-            canvas.width = pw
-            canvas.height = ph
-          }
-          st.dirty = true
-          requestFrameRef.current()
+          resize()
         }
       })
       ro.observe(canvas)
@@ -402,6 +441,7 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
 
       const draw = () => {
         const a = st
+        const q = settingsRef.current
         g.viewport(0, 0, canvas.width, canvas.height)
         g.clearColor(0, 0, 0, 0)
         g.clear(g.COLOR_BUFFER_BIT)
@@ -423,6 +463,8 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
         g.uniformMatrix4fv(uFloor.vp, false, vp)
         g.uniform1f(uFloor.y, FLOOR_Y)
         g.uniform1f(uFloor.offset, -a.current * 0.9)
+        g.uniform3f(uFloor.color, floorColor[0], floorColor[1], floorColor[2])
+        g.uniform1f(uFloor.detail, q.floorDetail ? 1 : 0)
         g.bindVertexArray(floor.vao)
         g.drawArrays(g.TRIANGLE_STRIP, 0, 4)
 
@@ -436,14 +478,15 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
         g.activeTexture(g.TEXTURE0)
 
         const models: (Mat4 | null)[] = projects.map(() => null)
-        for (const pass of ['reflect', 'card'] as const) {
+        // 반사는 화질 high에서만
+        for (const pass of q.reflections ? (['reflect', 'card'] as const) : (['card'] as const)) {
           g.bindVertexArray(pass === 'reflect' ? reflect.vao : card.vao)
           g.uniform1f(uCard.reflect, pass === 'reflect' ? 1 : 0)
           for (const i of order) {
             const tx = texs[i]
             if (!tx.ready) continue
             const d = i - a.current
-            const p = placement(d)
+            const p = placement(d, q.visibleSide)
             if (p.alpha <= 0.001) continue
             g.bindTexture(g.TEXTURE_2D, tx.tex)
             if (tx.mipDirty && Math.abs(d) > 0.3) {
@@ -470,7 +513,7 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
           if (!el) continue
           const t = texs[i]
           const m = models[i]
-          if (!m || placement(i - a.current).alpha < 0.5) {
+          if (!m || placement(i - a.current, q.visibleSide).alpha < 0.5) {
             if (t.geomKey !== 'cleared') {
               canvas.clearElementGeometry!(el)
               t.geomKey = 'cleared'
@@ -497,7 +540,8 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
         }
         try {
           const changed = (ev as CanvasPaintEvent).changedElements ?? []
-          if (texs.some((t) => !t.ready)) {
+          if (reuploadAll || texs.some((t) => !t.ready)) {
+            reuploadAll = false
             projects.forEach((_, i) => upload(i))
           } else {
             for (const el of changed) {
@@ -508,7 +552,7 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
           draw()
           reportTo?.report(
             texs.map((t) => ({ w: t.w, h: t.h, mip: !t.mipDirty && t.ready })),
-            { w: canvas.width, h: canvas.height, msaa: window.devicePixelRatio < 2 },
+            { w: canvas.width, h: canvas.height, msaa: aa },
           )
         } catch (e) {
           failOnce(String(e))
@@ -518,12 +562,20 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
 
       // ── 움직임: 바뀐 게 있을 때만 paint 요청 ──────────────────────
       let running = false
+      // 화질: 움직이는 동안의 프레임 간격(rAF 사이)을 잰다. 루프가 멈추면 다시 센다
+      const monitor = frameMonitor()
+      onTierChangeRef.current = () => {
+        monitor.reset()
+        resize()
+      }
       const step = () => {
         const a = st
         if (failed) {
           running = false
           return
         }
+        const slow = monitor.frame(performance.now())
+        if (slow !== null) reportSlow('gallery', slow)
         // 끄는 동안은 손가락이 멈춰 있어도 도는 게 정상이라 세지 않는다
         if (!a.dragging && !frames.frame()) {
           running = false
@@ -589,6 +641,7 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
         else {
           running = false
           frames.reset()
+          monitor.reset()
         }
       }
       requestFrameRef.current = () => {
@@ -622,6 +675,8 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
         cancelAnimationFrame(st.raf)
         running = false
         requestFrameRef.current = () => {}
+        onTierChangeRef.current = () => {}
+        unsubTheme()
         glRunningRef.current = false
         clearTimeout(watchdog)
         io.disconnect()
@@ -641,7 +696,7 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
         canvas.height = 1
       }
     }
-  }, [projects, onFail, reducedMotion])
+  }, [projects, onFail, reducedMotion, aa])
 
   // ── 입력 ──────────────────────────────────────────────────────
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -762,6 +817,8 @@ export default function ProjectsGallery3D({ projects, onOpen, onFail, reducedMot
     >
       <div className="relative">
         <canvas
+          // MSAA를 끌 때(화질 high → medium) 새 캔버스 = 새 컨텍스트 (안티에일리어싱은 만든 뒤 못 바꾼다)
+          key={aa ? 'aa' : 'plain'}
           ref={canvasRef}
           content="drawable"
           onPointerMove={onPointerMove}

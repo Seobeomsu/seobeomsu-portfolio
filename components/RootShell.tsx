@@ -3,6 +3,7 @@ import { IBM_Plex_Mono, IBM_Plex_Sans_KR } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/react'
 import MotionProvider from '@/components/MotionProvider'
 import type { Locale } from '@/lib/content'
+import { THEME_BOOT_SCRIPT, themeEnabled } from '@/lib/theme'
 import '@/app/globals.css'
 
 // 블루프린트/시스템 설계도 감성 — IBM Plex 패밀리로 통일 (기술적·정밀한 인상)
@@ -26,9 +27,13 @@ const plexKR = IBM_Plex_Sans_KR({
  * 정적 내보내기라 요청 시점에 lang을 바꿀 수 없으므로 route group 두 개로 나눴다.
  */
 export default function RootShell({ lang, children }: { lang: Locale; children: ReactNode }) {
+  const theme = themeEnabled()
   return (
-    <html lang={lang} className={`${plexMono.variable} ${plexKR.variable}`}>
+    // 테마 설정이 켜진 빌드: 첫 그림 전 스크립트가 <html data-theme>을 붙이므로 그 속성 차이는 하이드레이션 경고에서 뺀다
+    <html lang={lang} className={`${plexMono.variable} ${plexKR.variable}`} suppressHydrationWarning={theme || undefined}>
       <body>
+        {/* 밝은 테마(NEXT_PUBLIC_ENABLE_THEME=1 빌드만): 첫 그림 전에 data-theme을 정한다 — 어두운 화면이 번쩍이지 않게 */}
+        {theme && <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />}
         {/* JS가 꺼져 있으면 framer-motion의 처음 상태(opacity:0)가 그대로 남아 글이 안 보인다 → 보이게 */}
         <noscript
           dangerouslySetInnerHTML={{

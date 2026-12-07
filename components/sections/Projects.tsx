@@ -7,7 +7,8 @@ import { detailPath } from '@/lib/detailPath'
 import ProjectModal from '@/components/ui/ProjectModal'
 import SectionHeader from '@/components/ui/SectionHeader'
 import ProjectCardBody, { cardFrameClass } from '@/components/ui/ProjectCardBody'
-import ProjectsGallery3D from '@/components/sections/ProjectsGallery3D'
+import { lazyComponent } from '@/components/lazyComponent'
+import { currentTier } from '@/lib/qualityTierClient'
 import LiveCardBody from '@/components/ui/LiveCardBody'
 import { liveDemoKind, liveDemosIn, readLiveProto } from '@/lib/liveProto'
 import { readProtoFlags } from '@/lib/protoFlags'
@@ -32,10 +33,13 @@ const serverFalse = () => false
 let canUse3dCache: boolean | null = null
 const canUse3dHere = () => {
   if (canUse3dCache === null) {
-    canUse3dCache = readProtoFlags().gallery && supportsHtmlInCanvas()
+    // 화질 단계가 이미 off(소프트웨어 렌더러였거나 이 세션에서 너무 느렸음)면 시도하지 않는다 — lib/qualityTierClient
+    canUse3dCache = readProtoFlags().gallery && supportsHtmlInCanvas() && currentTier() !== 'off'
   }
   return canUse3dCache
 }
+/** 3D 회랑 코드는 3D를 쓸 때만 받는다(2D 방문자·첫 화면은 이 청크를 받지 않는다) */
+const Gallery3D = lazyComponent(() => import('@/components/sections/ProjectsGallery3D'))
 const serverNull = () => null
 const hasMatchMedia = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function'
 const isWide = () => hasMatchMedia() && window.matchMedia(WIDE_Q).matches
@@ -109,7 +113,9 @@ export default function Projects({ detailIds = [] }: { detailIds?: string[] }) {
     if (hadFocus) requestAnimationFrame(() => headingRef.current?.focus())
   }, [])
 
-  const show3d = supported && view === '3d'
+  const want3d = supported && view === '3d'
+  // 청크가 올 때까지는 지금의 2D 그리드를 그대로 보여 준다
+  const show3d = Gallery3D.useReady(want3d, onFail)
 
   return (
     <>
@@ -150,7 +156,7 @@ export default function Projects({ detailIds = [] }: { detailIds?: string[] }) {
         {show3d ? (
           <div className="-mx-6 sm:-mx-10 lg:-mx-20">
             <Gallery3DBoundary onError={onFail}>
-              <ProjectsGallery3D
+              <Gallery3D.Component
                 projects={projects}
                 onOpen={setSelected}
                 onFail={onFail}

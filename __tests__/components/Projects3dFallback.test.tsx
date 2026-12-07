@@ -43,6 +43,8 @@ beforeAll(() => {
 describe('3D가 실패하면 2D로', () => {
   it('WebGL2를 못 열면 캔버스가 사라지고 모든 프로젝트가 2D 그리드로 보인다', async () => {
     const { container } = render(<Projects />)
+    // 3D 코드(따로 받는 청크)가 와서 컨텍스트를 만들어 보고 실패한 뒤에야 2D로 돌아온다
+    await waitFor(() => expect(HTMLCanvasElement.prototype.getContext).toHaveBeenCalled())
     await waitFor(() => expect(container.querySelector('canvas')).toBeNull())
     projects.forEach((p) => expect(screen.getByText(p.title)).toBeInTheDocument())
     // 실패 뒤에는 3D로 돌아가는 버튼을 숨긴다
