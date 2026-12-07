@@ -16,6 +16,7 @@ import {
 } from '@/components/sections/heroParts'
 import { SpaceBoundary, useSpaceMode } from '@/components/space/useSpaceMode'
 import { lazyComponent } from '@/components/lazyComponent'
+import { useReanchorAfterSwap } from '@/lib/hashAnchorClient'
 
 /** 시안 B 3D 히어로 코드는 켤 때만 받는다 (2D 방문자·첫 화면은 받지 않는다) */
 const HeroSpace = lazyComponent(() => import('@/components/space/HeroSpace'))
@@ -54,6 +55,8 @@ function HeroView() {
   }, [])
   // 청크가 올 때까지는 2D 히어로를 그대로 둔다
   const spaceReady = HeroSpace.useReady(space && !spaceFailed, onSpaceFail)
+  // 3D 히어로는 2D보다 높다(스크롤 트랙) — 해시로 연 페이지면 바꾼 직후(그리기 전) 해시 자리로 다시 맞춘다
+  useReanchorAfterSwap('hero-space', spaceReady)
 
   if (spaceReady) {
     return (

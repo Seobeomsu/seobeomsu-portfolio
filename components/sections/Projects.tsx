@@ -1,5 +1,5 @@
 'use client'
-import { Component, useState, useRef, useCallback, useSyncExternalStore, type ReactNode } from 'react'
+import { Component, useState, useRef, useCallback, useLayoutEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { motion, useInView } from 'framer-motion'
 import type { Project } from '@/data/projects'
 import { useContent } from '@/lib/locale'
@@ -9,6 +9,7 @@ import SectionHeader from '@/components/ui/SectionHeader'
 import ProjectCardBody, { cardFrameClass } from '@/components/ui/ProjectCardBody'
 import { lazyComponent } from '@/components/lazyComponent'
 import { currentTier } from '@/lib/qualityTierClient'
+import { initHashAnchor, reanchorOnce, useReanchorAfterSwap } from '@/lib/hashAnchorClient'
 import LiveCardBody from '@/components/ui/LiveCardBody'
 import { liveDemoKind, liveDemosIn, readLiveProto } from '@/lib/liveProto'
 import { readProtoFlags } from '@/lib/protoFlags'
@@ -78,7 +79,7 @@ export default function Projects({ detailIds = [] }: { detailIds?: string[] }) {
   const { locale, ui, projects } = useContent()
   const t = ui.projects
   const hrefFor = (id: string) => (detailIds.includes(id) ? detailPath(id) : undefined)
-  const ref = useRef(null)
+  const ref = useRef<HTMLElement>(null)
   const inView = useInView(ref, { once: true, margin: '-100px' })
 
   // 처음(정적 HTML·서버 스냅샷)은 언제나 2D 그리드. 브라우저가 HTML-in-Canvas를 지원할 때만 3D로 바꾼다.
@@ -116,6 +117,30 @@ export default function Projects({ detailIds = [] }: { detailIds?: string[] }) {
   const want3d = supported && view === '3d'
   // 청크가 올 때까지는 지금의 2D 그리드를 그대로 보여 준다
   const show3d = Gallery3D.useReady(want3d, onFail)
+
+  // 해시(#projects·#experience·#contact)로 연 페이지가 2D → 3D 교체로 밀리지 않게 (lib/hashAnchorClient)
+  // 보기 전환 줄이 생기면 아래 섹션이 조금 밀린다 — 그 직후 한 번
+  useReanchorAfterSwap('projects-toolbar', supported)
+  // 2D 그리드(더 높다) → 3D 회랑(더 낮다): 바꾸는 순간 아래 섹션이 움직이지 않게 2D 높이를 한 프레임 붙잡아 두고
+  // (첫 프레임에 3D가 실패해 2D로 돌아와도 두 번 출렁이지 않는다), 다음 프레임 그리기 전에 놓으면서 해시 자리로 다시 맞춘다.
+  const gridHeight = useRef(0)
+  useLayoutEffect(() => {
+    if (!show3d && ref.current) gridHeight.current = ref.current.offsetHeight
+  })
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!show3d || !el) return
+    initHashAnchor()
+    if (gridHeight.current > 0) el.style.minHeight = `${gridHeight.current}px`
+    const raf = requestAnimationFrame(() => {
+      el.style.minHeight = ''
+      reanchorOnce('projects-3d')
+    })
+    return () => {
+      cancelAnimationFrame(raf)
+      el.style.minHeight = ''
+    }
+  }, [show3d])
 
   return (
     <>

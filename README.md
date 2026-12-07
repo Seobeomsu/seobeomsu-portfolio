@@ -121,6 +121,7 @@ lib/protoFlags.ts       3D 보기 설정 (NEXT_PUBLIC_3D_MODE · ?proto= · ?no3
 components/ui/live/ · LiveCardBody.tsx  시안 A 맛보기 (lib/liveProto.ts)
 components/space/       시안 B 설계도 공간 — 3D 히어로·경력 타임라인 (lib/blueprintSpace.ts, lib/glPool.ts)
 lib/htmlInCanvas.ts     기능 감지, 보기 설정 저장
+lib/hashAnchor.ts · hashAnchorClient.ts  #projects 등 해시로 연 페이지가 2D→3D 교체(회랑·시안 B)로 밀리면, 사용자가 스크롤하기 전이면 한 번 즉시 다시 맞춘다
 components/lazyComponent.ts  3D 코드를 쓸 때만 받기(동적 import, 올 때까지 2D 그대로)
 lib/qualityTier.ts · qualityTierClient.ts  3D 화질 단계(순수 규칙 / 브라우저 쪽 페이지 전체 단계)
 lib/theme.ts · components/ThemeToggle.tsx  밝은 테마(NEXT_PUBLIC_ENABLE_THEME, 기본 끔)

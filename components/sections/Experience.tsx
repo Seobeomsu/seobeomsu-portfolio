@@ -6,6 +6,7 @@ import SectionHeader from '@/components/ui/SectionHeader'
 import { useContent } from '@/lib/locale'
 import { SpaceBoundary, useSpaceMode } from '@/components/space/useSpaceMode'
 import { lazyComponent } from '@/components/lazyComponent'
+import { useReanchorAfterSwap } from '@/lib/hashAnchorClient'
 
 /** 시안 B 3D 타임라인 코드는 켤 때만 받는다 (2D 방문자·첫 화면은 받지 않는다) */
 const ExperienceSpace = lazyComponent(() => import('@/components/space/ExperienceSpace'))
@@ -48,6 +49,8 @@ export default function Experience() {
   }, [])
   // 청크가 올 때까지는 2D 타임라인을 그대로 둔다
   const spaceReady = ExperienceSpace.useReady(space && !spaceFailed, onSpaceFail)
+  // 3D 타임라인으로 바뀌며 높이가 달라지면 #contact로 연 페이지가 밀린다 — 바꾼 직후 한 번 다시 맞춘다
+  useReanchorAfterSwap('experience-space', spaceReady)
 
   return (
     <section id="experience" ref={ref} className="relative py-24 px-6 sm:px-10 lg:px-20 bg-ink-2 border-t border-line">
