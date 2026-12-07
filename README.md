@@ -14,7 +14,7 @@ npm run build        # out/ 정적 내보내기 (basePath /seobeomsu-portfolio)
 npm run test:build   # 빌드 결과(out/index.html) 점검
 npm run check:budget # 빌드 결과 용량 예산 (JS·이미지·HTML)
 npm run test:e2e     # 빌드 결과를 크롬으로 열어 axe 접근성 + 3D 대체 동작 점검 (크롬 필요)
-npm run smoke:bundle -- "?proto=both"   # 빌드 결과를 jsdom에서 열어 3D가 JS 쪽에서 멈추지 않는지 (SMOKE_PAGE=en/ 이면 영어판)
+npm run smoke:bundle -- "?proto=both"   # 빌드 결과를 jsdom에서 열어 3D가 JS 쪽에서 멈추지 않는지 (SMOKE_PAGE=en/ 이면 영어판, ?proto=는 NEXT_PUBLIC_ALLOW_PROTO=1 빌드에서만)
 ```
 
 - `?no3d`를 붙이면 지원하지 않는 브라우저와 똑같이 2D만 나온다. 예: `http://localhost:3000/?no3d#projects`
@@ -60,8 +60,12 @@ NEXT_PUBLIC_3D_MODE=off   npm run build
 GitHub Pages 배포에 쓰려면 `.github/workflows/deploy.yml`의 빌드 단계에 `env: NEXT_PUBLIC_3D_MODE: both`처럼 넣는다.
 
 - 미리보기: 주소의 `?proto=gallery|live|space|both|off`가 빌드 값을 덮어쓴다(쉼표로 여러 개, `live,space` = `both`). 예: `/?proto=both`, `/en/?proto=space`.
+  **미리보기 빌드에서만 듣는다** — 빌드 때 `NEXT_PUBLIC_SHOW_DRAFTS=1` 또는 `NEXT_PUBLIC_ALLOW_PROTO=1`. 배포 빌드(기본)에서는 `?proto=`를 무시하고 `NEXT_PUBLIC_3D_MODE`만 따른다(`next dev`도 마찬가지라 dev에서 쓰려면 `NEXT_PUBLIC_ALLOW_PROTO=1 npm run dev`).
+  ```bash
+  NEXT_PUBLIC_ALLOW_PROTO=1 npm run build && npm run smoke:bundle -- "?proto=both"
+  ```
 - `?no3d`는 어떤 모드에서도 3D(회랑·시안 B)를 끈다. 시안 A의 맛보기는 2D 카드 안에서 그대로 열린다.
-- 별도리 맛보기는 끌기 별지도가 기본이다. `?proto=live,steps`면 끌기 없는 단계 도식으로 바꿔 볼 수 있다(비교·대체용).
+- 별도리 맛보기는 끌기 별지도가 기본이다. (미리보기 빌드에서) `?proto=live,steps`면 끌기 없는 단계 도식으로 바꿔 볼 수 있다(비교·대체용).
 - 영어판 `/en/`: 회랑·시안 B(히어로·타임라인 글은 영어)는 그대로 따른다. 시안 A 맛보기는 안의 글이 아직 한국어뿐이라 영어판에서는 보통 카드로 둔다(`lib/liveProto.ts`의 `LIVE_DEMO_LOCALES`에 `'en'`을 더하면 켜진다).
 - 어느 모드든 정적 HTML은 같은 2D 내용이고, 아래 '대체 화면' 조건을 통과한 브라우저에서만 3D로 바뀐다. 코드: `lib/protoFlags.ts`.
 

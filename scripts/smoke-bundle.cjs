@@ -3,8 +3,11 @@
  * 브라우저 없이 쓰는 점검 도구다. HTML-in-Canvas·WebGL2는 가짜로 흉내 내고, IntersectionObserver는
  * 시간에 따라 '스크롤 위치'(보이는 섹션)를 바꾼다.
  *
- *   node scripts/smoke-bundle.cjs "?proto=both"        (먼저 npm run build)
+ *   node scripts/smoke-bundle.cjs "?proto=both"        (먼저 NEXT_PUBLIC_ALLOW_PROTO=1 npm run build)
  *   SMOKE_PAGE=en/ node scripts/smoke-bundle.cjs ""    영어판(out/en/index.html), 주소 없이 = 빌드 모드(NEXT_PUBLIC_3D_MODE) 그대로
+ *
+ * ?proto= 는 미리보기 빌드(NEXT_PUBLIC_ALLOW_PROTO=1 또는 NEXT_PUBLIC_SHOW_DRAFTS=1)에서만 듣는다.
+ * 배포 빌드를 볼 때는 NEXT_PUBLIC_3D_MODE=both npm run build 뒤 주소 없이("") 돌린다.
  *
  * 끝나면 단계마다 rAF·requestPaint·paint·컨텍스트 만들기/놓기/되살리기 횟수를 찍고,
  * 멈춰 있어야 할 때(조용한 구간) 프레임이 계속 돌면 실패(exit 1). 동기 무한 루프면 이 스크립트가 끝나지 않으므로

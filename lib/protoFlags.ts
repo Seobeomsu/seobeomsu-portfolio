@@ -10,6 +10,8 @@
  * | both                                  | 켬     | 켬                        | 켬                               |
  * | off                                   |        |                           |                                  |
  *
+ * - ?proto= 는 미리보기 빌드에서만 듣는다: 빌드 때 NEXT_PUBLIC_SHOW_DRAFTS=1 또는 NEXT_PUBLIC_ALLOW_PROTO=1.
+ *   배포 빌드(기본)에서는 무시하고 NEXT_PUBLIC_3D_MODE만 따른다 — 방문자가 주소로 시안을 켤 수 없게.
  * - ?proto= 는 쉼표로 여러 개를 쓸 수 있다(live,space = both). 모르는 값만 있으면 빌드 기본값 그대로.
  * - ?no3d 는 언제나 3D(회랑·시안 B)를 끈다. 시안 A 맛보기는 2D 카드에서 그대로 보인다.
  * - 별도리 맛보기는 끌기 별지도(StarMapDemo, fix/starmap-freeze로 고침)가 기본이다.
@@ -32,6 +34,15 @@ export function parseThreeDMode(value: string | undefined | null): ThreeDMode | 
  * 비었거나 모르는 값이면 gallery.
  */
 export const BUILD_3D_MODE: ThreeDMode = parseThreeDMode(process.env.NEXT_PUBLIC_3D_MODE) ?? DEFAULT_3D_MODE
+
+/**
+ * 주소의 ?proto= 덮어쓰기를 들을지. 미리보기 빌드(NEXT_PUBLIC_SHOW_DRAFTS=1 또는 NEXT_PUBLIC_ALLOW_PROTO=1)에서만 true.
+ * 함수로 두는 이유: 테스트에서 process.env를 바꿔 두 경우를 보려고. 번들에는 빌드 때 값이 글자 그대로 박힌다.
+ * ?no3d 는 이 설정과 상관없이 언제나 듣는다.
+ */
+export function protoOverrideAllowed(): boolean {
+  return process.env.NEXT_PUBLIC_SHOW_DRAFTS === '1' || process.env.NEXT_PUBLIC_ALLOW_PROTO === '1'
+}
 
 export interface ProtoFlags {
   /** 3D 회랑(프로젝트 커버플로) — 기능 감지를 통과한 브라우저에서만 실제로 뜬다 */
@@ -57,19 +68,26 @@ function modeFromTokens(tokens: Set<string>): ThreeDMode | null {
   return null
 }
 
-export function parseProtoFlags(search: string, buildMode: ThreeDMode = BUILD_3D_MODE): ProtoFlags {
+export function parseProtoFlags(
+  search: string,
+  buildMode: ThreeDMode = BUILD_3D_MODE,
+  allowProto: boolean = protoOverrideAllowed(),
+): ProtoFlags {
   let q: URLSearchParams
   try {
     q = new URLSearchParams(search)
   } catch {
     q = new URLSearchParams()
   }
+  // 배포 빌드에서는 ?proto= 를 통째로 무시한다(steps 포함)
   const tokens = new Set(
-    q
-      .getAll('proto')
-      .flatMap((v) => v.split(','))
-      .map((v) => v.trim().toLowerCase())
-      .filter(Boolean),
+    allowProto
+      ? q
+          .getAll('proto')
+          .flatMap((v) => v.split(','))
+          .map((v) => v.trim().toLowerCase())
+          .filter(Boolean)
+      : [],
   )
   const mode = modeFromTokens(tokens) ?? buildMode
   const no3d = q.has('no3d')
@@ -83,12 +101,15 @@ export function parseProtoFlags(search: string, buildMode: ThreeDMode = BUILD_3D
   }
 }
 
-let cache: { search: string; flags: ProtoFlags } | null = null
+let cache: { search: string; allow: boolean; flags: ProtoFlags } | null = null
 
 /** 브라우저에서 지금 주소의 설정. 같은 주소면 같은 객체(useSyncExternalStore용). */
 export function readProtoFlags(): ProtoFlags {
   if (typeof window === 'undefined') return NO_FLAGS
   const search = window.location.search
-  if (!cache || cache.search !== search) cache = { search, flags: parseProtoFlags(search) }
+  const allow = protoOverrideAllowed()
+  if (!cache || cache.search !== search || cache.allow !== allow) {
+    cache = { search, allow, flags: parseProtoFlags(search, BUILD_3D_MODE, allow) }
+  }
   return cache.flags
 }
