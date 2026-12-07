@@ -1,5 +1,5 @@
-// 출처: Seobeomsu/lucky-rabbit-campaign README(게시 전 검증 A~E), ops/graph/publish_carousel.py, ops/verify/lr_verify.py,
-// ops/select/finalize.py. DM 쪽은 포트폴리오 카드에 이미 공개한 기능·안전장치 수준만 그린다
+// 출처: 비공개 캠페인 저장소의 README(게시 전 검증 A~E)와 게시·검증 코드,
+// DM 쪽은 포트폴리오 카드에 이미 공개한 기능·안전장치 수준만 그린다
 // (발송 규모·수신자 선정·간격 등 운영 세부와 에뮬레이터 제품명은 넣지 않는다).
 import { Arrow, Box, Diagram, Group, Note } from './primitives'
 

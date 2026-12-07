@@ -515,8 +515,8 @@ export const projectDetails: ProjectDetail[] = [
   },
 
   // ───────────────────────────────────────────────────────────────
-  // 행운토끼 — 출처: 비공개 저장소 Seobeomsu/lucky-rabbit-campaign README(어떻게 돌아가나·게시 전 검증·운영 원칙·
-  // 운영하며 배운 것), ops/graph/publish_carousel.py, ops/verify/lr_verify.py, ops/select/finalize.py.
+  // 행운토끼 — 출처: 비공개 캠페인 저장소 README(어떻게 돌아가나·게시 전 검증·운영 원칙·
+  // 운영하며 배운 것), 게시·검증·선정 코드.
   // DM 자동화는 카드에 이미 공개한 기능·안전장치 수준만 쓴다(사용자 결정 2026-12-06).
   // 쓰지 않는 것: 게시 횟수·발송 규모, 받는 사람을 고르는 기준, 발송 간격 등 탐지 회피로 읽힐 수 있는 동작,
   // 에뮬레이터 제품명, 계정 아이디(링크 제외), DM 스크립트의 출처.
@@ -527,7 +527,7 @@ export const projectDetails: ProjectDetail[] = [
     // 출처: 카드 description, README 첫 문단
     summary:
       '토끼 크리에이터 소개 캠페인을 "게시 전에 모든 실수를 걸러 내는" 5단계 검증 흐름과, 지켜보지 않아도 잘못 보내지 않는 DM 자동화로 운영한다.',
-    // 출처: README '왜 하이브리드인가'·'게시 전 검증'·'운영하며 배운 것', publish_carousel.py 독스트링
+    // 출처: README '왜 하이브리드인가'·'게시 전 검증'·'운영하며 배운 것', 게시 코드 설명
     background: [
       '행운토끼는 회차마다 토끼 크리에이터 한 명을 "오늘의 행운토끼"로 소개하는 인스타그램·틱톡 캠페인입니다. 사진 다섯 장과 소개 캡션으로 한 회차가 이루어집니다.',
       '한 번 올라간 글은 고치기 어렵습니다. Graph API로는 게시 뒤 이미지를 고치거나 지울 수 없고, 다시 올리면 이미 안내한 링크가 끊깁니다. 그런데 사람이 매번 고르고 확인하는 방식에서는 실수가 반복됐습니다 — 기니피그·고양이 계정을 토끼로 잘못 고르거나, 작은 원본을 키운 사진이 해상도 검사를 통과하거나, Notion이 캡션을 마크다운으로 해석해 계정 이름의 밑줄이 사라지는 식이었습니다.',
@@ -542,7 +542,7 @@ export const projectDetails: ProjectDetail[] = [
         ],
       },
       {
-        // 출처: ops/select/finalize.py(1080 정사각 크롭·원본 크기 경고·Object Storage 업로드·캡션 템플릿), README 운영 원칙
+        // 출처: 선정 코드(1080 정사각 크롭·원본 크기 경고·Object Storage 업로드·캡션 템플릿), README 운영 원칙
         title: '2. 선정 단계에서 미리 막기',
         body: [
           '선별한 사진은 스크립트가 1080 정사각으로 잘라 저장소(Oracle Cloud Object Storage)에 올리고 게시에 쓸 URL을 만듭니다. 원본이 작으면 키우기 전에 경고를 남겨, 해상도 검사를 "통과만 하는" 사진을 걸러 냅니다.',
@@ -550,7 +550,7 @@ export const projectDetails: ProjectDetail[] = [
         ],
       },
       {
-        // 출처: README '게시 전 검증' 표(A~E)·'검사 항목 전체 보기', ops/verify/lr_verify.py(PASS/WARN/FAIL, aHash·dHash)
+        // 출처: README '게시 전 검증' 표(A~E)·'검사 항목 전체 보기', 검증 코드(PASS/WARN/FAIL, aHash·dHash)
         title: '3. 게시 전 5단계 검증 (A~E)',
         body: [
           'A 자동검사는 사진 수, 이미지 URL 접근, 해상도, 비율 혼재, 이미지 해시(aHash·dHash)로 찾는 완전 중복과 비슷한 사진, 영상 섞임을 보고, 캡션은 첫 줄 형식·계정 표기·오타·출처 표기·게시 거부 안내·길이·Notion 마크다운 잔재를 봅니다. 결과는 PASS/WARN/FAIL로 나오고, 인스타그램이 자동으로 지우는 멘션처럼 고칠 수 없는 것은 WARN으로 분리했습니다.',
@@ -560,7 +560,7 @@ export const projectDetails: ProjectDetail[] = [
         diagram: 'lucky-publish',
       },
       {
-        // 출처: ops/graph/publish_carousel.py (preflight → children → CAROUSEL → media_publish, --dry-run)
+        // 출처: 게시 코드 (preflight → children → CAROUSEL → media_publish, --dry-run)
         title: '4. 게시 직전에도 한 번 더',
         body: [
           '게시 스크립트는 올리기 직전에 자동검사를 다시 돌려 FAIL이 하나라도 있으면 멈춥니다. 검증만 하는 모의 실행(--dry-run)을 따로 두었고, 통과하면 사진마다 캐러셀 항목을 만든 뒤 캐러셀 컨테이너를 만들어 게시합니다.',
@@ -583,7 +583,7 @@ export const projectDetails: ProjectDetail[] = [
       'DM 자동화: 중복 발송 방지, 전송 뒤 화면 재확인, 이상 징후 시 자동 중단을 갖춘 안전장치 중심 설계',
       '발송 경로 테스트 57개',
     ],
-    // 출처: 카드 stacks, README 배지(Python·Graph API·Notion·Oracle Cloud), lr_verify.py(Pillow)
+    // 출처: 카드 stacks, README 배지(Python·Graph API·Notion·Oracle Cloud), 검증 코드(Pillow)
     stack: [
       { area: '게시', items: ['Python', 'Instagram Graph API', 'Notion API', 'Oracle Cloud Object Storage', 'Pillow (이미지 해시)'] },
       { area: 'DM 자동화', items: ['ADB', 'uiautomator2', 'Android 에뮬레이터', 'PowerShell'] },
