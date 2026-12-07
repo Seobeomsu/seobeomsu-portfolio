@@ -13,7 +13,7 @@ export function ByeoldoriArchitecture() {
       desc="안드로이드 앱(Kotlin·Compose)과 Next.js 웹(Cloudflare Workers, 같은 출처 프록시)이 Spring Boot 서버의 REST API를 쓴다. 서버는 Oracle Cloud VM의 Docker Compose에서 nginx 뒤 블루·그린 두 벌로 돌고, 기상청 API에서 예보를 주기적으로 수집한다. MySQL에는 회원·커뮤니티·일정·관측지, MongoDB에는 교육 프로그램과 퀴즈, Redis에는 캐시와 예보 격자 스냅샷을 둔다. 매일 DB와 업로드 파일을 백업한다."
     >
       <Box x={8} y={14} w={108} h={52} label="Android 앱" sub={['Kotlin · Compose']} />
-      <Box x={126} y={14} w={108} h={52} label="웹" sub={['Next.js · Workers']} />
+      <Box x={126} y={14} w={108} h={52} label="웹 (Workers)" sub={['Next.js']} />
       <Box x={244} y={14} w={108} h={52} label="기상청 API" sub={['초단기·단기·중기']} dashed />
       <Arrow d={d} x1={62} y1={66} x2={110} y2={124} label="REST·JWT" lx={-52} ly={-4} />
       <Arrow d={d} x1={180} y1={66} x2={180} y2={124} label="/api 프록시" ly={-4} />

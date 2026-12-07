@@ -5,7 +5,12 @@ import { ACCOUNT_IDS, INTERNAL_NAMES, TOOL_NAMES, denyPattern } from '@/test-uti
 const textOf = (d: ProjectDetail) =>
   [
     d.summary,
-    d.role ?? '',
+    d.glance.what,
+    d.glance.role,
+    d.glance.result,
+    ...(d.glanceTodo ?? []),
+    ...(d.resultsTodo ?? []),
+    ...d.design.flatMap((s) => s.todo ?? []),
     ...d.background,
     ...d.design.flatMap((s) => [s.title, ...s.body]),
     ...d.results,
@@ -54,6 +59,41 @@ describe('프로젝트 상세 문안 (data/projectDetails.ts)', () => {
       const card = [p.subtitle, p.description, p.story, p.achievement].join(' ')
       const nums = d.results.join(' ').match(/\d[\d,.]*/g) ?? []
       for (const n of nums) expect({ id: d.id, n, inCard: card.includes(n) }).toEqual({ id: d.id, n, inCard: true })
+    }
+  })
+
+  it('맨 위 "한눈에"(무엇 / 내 역할 / 결과) 세 줄이 있고, 결과 줄의 수치도 카드에 있는 수치뿐이다', () => {
+    for (const d of projectDetails) {
+      expect(d.glance.what.length).toBeGreaterThan(10)
+      expect(d.glance.role.length).toBeGreaterThan(5)
+      expect(d.glance.result.length).toBeGreaterThan(5)
+      const p = allProjects.find((x) => x.id === d.id)!
+      const card = [p.subtitle, p.description, p.story, p.achievement].join(' ')
+      const nums = d.glance.result.match(/\d[\d,.]*/g) ?? []
+      for (const n of nums) expect({ id: d.id, n, inCard: card.includes(n) }).toEqual({ id: d.id, n, inCard: true })
+    }
+  })
+
+  it('문단은 4문장 이하다 (읽기 쉽게)', () => {
+    // 문장 끝: 마침표·물음표·느낌표 뒤에 공백이나 끝 (Next.js·6000.3·.ics 같은 점은 세지 않는다)
+    const sentences = (p: string) => (p.match(/[.!?](?=\s|$)/g) ?? []).length
+    const long = projectDetails.flatMap((d) =>
+      [...d.background, ...d.design.flatMap((s) => s.body)]
+        .filter((p) => sentences(p) > 4)
+        .map((p) => `${d.id}: ${p.slice(0, 30)}… (${sentences(p)}문장)`),
+    )
+    expect(long).toEqual([])
+  })
+
+  it('확인되지 않은 주장은 TODO 칸에만 있고, 본문에는 "TODO"가 없다', () => {
+    const todosOf = (d: ProjectDetail) => [...(d.glanceTodo ?? []), ...(d.resultsTodo ?? []), ...d.design.flatMap((s) => s.todo ?? [])].join(' ')
+    const byeoldori = todosOf(projectDetails.find((d) => d.id === 'byeoldori')!)
+    for (const claim of ['약 20개 제어 API', '22만', '30~80단계', '10만', '팀 인원']) expect(byeoldori).toContain(claim)
+    const raildock = todosOf(projectDetails.find((d) => d.id === 'raildock')!)
+    for (const claim of ['80%', '40%', '최우수상']) expect(raildock).toContain(claim)
+    for (const d of projectDetails) {
+      const body = [d.summary, ...Object.values(d.glance), ...d.background, ...d.design.flatMap((s) => [s.title, ...s.body]), ...d.results]
+      expect(body.join(' ')).not.toMatch(/TODO/)
     }
   })
 

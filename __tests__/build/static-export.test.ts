@@ -274,8 +274,15 @@ d('정적 내보내기 — 프로젝트 상세 (out/projects/<id>/index.html)', 
       expect((page.match(/<svg[^>]*role="img"/g) ?? []).length).toBe(figs)
       // SVG마다 <title>이 있다
       expect((page.match(/<svg[^>]*role="img"[^>]*>\s*<title[^>]*>[^<]+<\/title>/g) ?? []).length).toBe(figs)
+      // 맨 위 '한눈에' 세 줄
+      expect(page).toContain('한눈에')
+      expect(page).toContain(detail.glance.what)
+      // 확인 필요 표시는 초안에서만
+      if (!detail.draft) expect(page).not.toContain('TODO(확인 필요)')
     } else {
       expect(page).not.toContain(detail.summary)
+      expect(page).not.toContain(detail.glance.what)
+      expect(page).not.toContain('TODO(확인 필요)')
       expect(page).toContain('준비하고 있습니다')
       expect(page).toMatch(/<meta name="robots" content="noindex/)
     }

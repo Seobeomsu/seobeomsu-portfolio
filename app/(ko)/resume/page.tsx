@@ -74,11 +74,16 @@ export default function ResumePage() {
             </li>
             <li>
               <span className="r-key">GitHub</span>
-              <a href={GITHUB_URL}>{shortUrl(GITHUB_URL)}</a>
+              {/* r-url: 글자가 이미 주소라 인쇄 때 주소를 뒤에 다시 붙이지 않는다 (resume.css @media print) */}
+              <a href={GITHUB_URL} className="r-url">
+                {shortUrl(GITHUB_URL)}
+              </a>
             </li>
             <li>
               <span className="r-key">Portfolio</span>
-              <a href={SITE_URL}>{shortUrl(SITE_URL)}</a>
+              <a href={SITE_URL} className="r-url">
+                {shortUrl(SITE_URL)}
+              </a>
             </li>
           </ul>
         </header>
