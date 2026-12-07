@@ -1,0 +1,264 @@
+<!doctype html>
+<!--
+  재현 시도 2 — drawable 요소 안의 role="application" SVG, 자식 약 30개를 250ms마다 바꾸기
+
+  ※ 이 파일은 포트폴리오 밖에서 같은 멈춤이 나는지 "아직 확인하지 않은" 최소 재현 시도다.
+    포트폴리오의 별지도 맛보기(StarMapDemo, 2d77c19 이전)를 React 없이 흉내 냈을 뿐이고,
+    원인도 추정(접근성 트리 변동 또는 SVG 레이아웃)이다. 결과를 아래 '실제'에 적어 달라.
+
+  기대:
+    - [시작]을 누르면 drawable 카드 안의 SVG 별 N개(기본 30) 투명도가 250ms마다 바뀌고,
+      paint 이벤트에서 바뀐 카드만 texElementSubImage2D로 다시 올려 그린다.
+    - 심장 박동 숫자·회전 막대가 계속 움직이고, 탭 키로 별지도에 포커스가 가며, 탭이 반응해야 한다.
+  실제 (포트폴리오에서 관찰, 이 파일로는 미확인):
+    - 포트폴리오 배포 빌드에서 이 구조(모드 A)의 맛보기를 열면 탭이 멈췄다. 개발 서버에서는 재현되지 않았다.
+    - JS 쪽은 React 프로덕션 빌드·실제 번들을 jsdom에서 열고 눌러 봐도 멈추지 않았다.
+    - 후보 수정(모드 B: 바깥 div가 role·포커스를 맡고 svg는 aria-hidden)은 브라우저에서 아직 재확인 전이다.
+    - 이 파일로 재현되는지: (여기에 적기)
+  크롬 버전:
+    - 관찰: Chrome 158 (Windows 11), 포트폴리오 배포 빌드 — 정확한 빌드 번호는 기록 확인 필요
+    - 이 파일 시험: (여기에 적기)
+
+  모드:
+    A. <svg tabindex=0 role="application" aria-label=…> 안에 별 <circle>·<g>·<text> ← 멈췄던 구조
+    B. <div tabindex=0 role="application" aria-label=…><svg aria-hidden="true">…</svg></div> ← 후보 수정
+    C. 모드 A와 같은 SVG를 캔버스 밖 일반 DOM에 (대조군: HTML-in-Canvas가 관련 있는지)
+
+  주의: 렌더러가 정말 멈추면 JS도 멈추므로 안전 타이머가 도움이 안 된다.
+        탭을 닫거나 크롬 작업 관리자(Shift+Esc)에서 끝낸다. 안전 타이머는 멈추지 않은 경우 15초 뒤 정리용.
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repro 2: role=application SVG</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 16px; background: #0b0f14; color: #e7edf3; }
+  fieldset { border: 1px solid #334; margin: 8px 0; }
+  #log { white-space: pre-wrap; font: 12px/1.4 ui-monospace, monospace; background: #111821; padding: 8px; max-height: 30vh; overflow: auto; }
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid #3ee0d0; border-right-color: transparent; border-radius: 50%; animation: s 0.8s linear infinite; vertical-align: middle; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  canvas { display: block; width: 400px; height: 340px; border: 1px dashed #556; }
+  .card { position: absolute; left: 0; top: 0; width: 340px; box-sizing: border-box; padding: 12px; background: #1b2633; border: 1px solid #3ee0d0; border-radius: 6px; color: #e7edf3; display: flex; flex-direction: column; }
+  .card svg { width: 100%; height: auto; background: #05080d; }
+  .map { background: #05080d; overflow: hidden; outline: none; }
+  .map:focus-visible, svg:focus-visible { outline: 2px solid #3ee0d0; }
+</style>
+</head>
+<body>
+<h1>재현 시도 2: role="application" SVG 갱신</h1>
+<p>심장 박동: <span class="spin" aria-hidden="true"></span> <span id="beat">0</span> 프레임 · <span id="support"></span></p>
+<fieldset>
+  <legend>모드</legend>
+  <label><input type="radio" name="mode" value="A" checked> A. svg에 role="application"·tabindex (멈췄던 구조)</label><br>
+  <label><input type="radio" name="mode" value="B"> B. div가 role·tabindex, svg는 aria-hidden (후보 수정)</label><br>
+  <label><input type="radio" name="mode" value="C"> C. A와 같은 SVG를 캔버스 밖에 (대조군)</label>
+</fieldset>
+<label>별 개수 <select id="count"><option>30</option><option>80</option><option>150</option></select></label>
+<button id="start" type="button">시작</button>
+<button id="stop" type="button">정리</button>
+<div id="log" role="log"></div>
+<div id="host"></div>
+
+<script>
+'use strict'
+const TICK_MS = 250
+const SAFETY_MS = 15000
+const W = 300, H = 200
+const NS = 'http://www.w3.org/2000/svg'
+
+const $ = (id) => document.getElementById(id)
+const t0 = performance.now()
+const log = (msg) => { $('log').textContent += `[${(performance.now() - t0).toFixed(0).padStart(6)}ms] ${msg}\n` }
+
+// 포트폴리오 lib/htmlInCanvas.ts와 같은 기능 감지
+function supportsHtmlInCanvas() {
+  try {
+    const c = document.createElement('canvas')
+    c.setAttribute('content', 'drawable')
+    if (c.content !== 'drawable') return false
+    for (const m of ['requestPaint', 'getElementImageDefaultSize', 'updateElementGeometry', 'clearElementGeometry']) {
+      if (typeof c[m] !== 'function') return false
+    }
+    if (typeof WebGL2RenderingContext === 'undefined') return false
+    return typeof WebGL2RenderingContext.prototype.texElementSubImage2D === 'function'
+  } catch { return false }
+}
+const supported = supportsHtmlInCanvas()
+$('support').textContent = supported ? 'HTML-in-Canvas 지원' : 'HTML-in-Canvas 미지원 — 모드 C만 시험 가능'
+
+let beats = 0
+;(function beat() { beats++; $('beat').textContent = beats; requestAnimationFrame(beat) })()
+
+// 결정적 의사 난수 (매번 같은 별 배치)
+function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
+
+/** 별지도 SVG: 배경 별 circle + 이름 있는 별 몇 개(g 안 circle 2개 + text). 원래 구조와 비슷하게 */
+function buildSvg(n, asApp) {
+  const svg = document.createElementNS(NS, 'svg')
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`)
+  if (asApp) {
+    svg.setAttribute('tabindex', '0')
+    svg.setAttribute('role', 'application')
+    svg.setAttribute('aria-roledescription', '별지도')
+    svg.setAttribute('aria-label', '별지도. 화살표 키로 하늘을 옮겨요.')
+  } else {
+    svg.setAttribute('aria-hidden', 'true')
+    svg.setAttribute('focusable', 'false')
+  }
+  const r = rng(7)
+  const stars = []
+  for (let i = 0; i < n; i++) {
+    const c = document.createElementNS(NS, 'circle')
+    c.setAttribute('cx', (r() * W).toFixed(1))
+    c.setAttribute('cy', (r() * H).toFixed(1))
+    c.setAttribute('r', (0.6 + r() * 1.2).toFixed(2))
+    c.setAttribute('fill', '#9fb0c0')
+    svg.appendChild(c)
+    stars.push(c)
+  }
+  const labels = []
+  for (let i = 0; i < 8; i++) {
+    const g = document.createElementNS(NS, 'g')
+    const x = 30 + r() * (W - 60), y = 20 + r() * (H - 40)
+    g.innerHTML = `<circle cx="${x}" cy="${y}" r="11" fill="transparent"/><circle cx="${x}" cy="${y}" r="2.2" fill="#e7edf3"/>`
+    const t = document.createElementNS(NS, 'text')
+    t.setAttribute('x', x + 7); t.setAttribute('y', y - 6); t.setAttribute('font-size', '9'); t.setAttribute('fill', '#ffb64d')
+    t.textContent = `별 ${i + 1}`
+    g.appendChild(t)
+    svg.appendChild(g)
+    labels.push({ t, g })
+  }
+  return { svg, stars, labels }
+}
+
+const LEVELS = [0.25, 0.45, 0.7, 1]
+let tickTimer = 0, safetyTimer = 0, cleanup = () => {}
+
+function stopAll(reason) {
+  clearInterval(tickTimer); clearTimeout(safetyTimer)
+  try { cleanup() } catch {}
+  cleanup = () => {}
+  $('host').textContent = ''
+  log(`정리 (${reason})`)
+}
+
+$('start').addEventListener('click', () => {
+  stopAll('다시 시작')
+  const mode = document.querySelector('input[name=mode]:checked').value
+  const n = Number($('count').value)
+  if (mode !== 'C' && !supported) { log('미지원 브라우저: 모드 A·B 불가'); return }
+  log(`시작: 모드 ${mode}, 별 ${n}개, ${TICK_MS}ms마다`)
+
+  const card = document.createElement('div')
+  card.className = 'card'
+  card.innerHTML = '<strong>북두칠성으로 북극성 찾기</strong><p style="margin:4px 0 8px">하늘을 끌어 옮기고, 별을 누르면 이름이 보여요.</p>'
+  let parts
+  if (mode === 'B') {
+    const wrap = document.createElement('div')
+    wrap.className = 'map'
+    wrap.tabIndex = 0
+    wrap.setAttribute('role', 'application')
+    wrap.setAttribute('aria-roledescription', '별지도')
+    wrap.setAttribute('aria-label', '별지도. 화살표 키로 하늘을 옮겨요.')
+    parts = buildSvg(n, false)
+    wrap.appendChild(parts.svg)
+    card.appendChild(wrap)
+  } else {
+    parts = buildSvg(n, true)
+    card.appendChild(parts.svg)
+  }
+  const caption = document.createElement('p')
+  caption.setAttribute('aria-live', 'polite')
+  caption.style.margin = '8px 0 0'
+  card.appendChild(caption)
+
+  let tick = 0
+  const update = () => {
+    tick++
+    // 원래처럼 한 틱에 일부 별만 바뀐다
+    parts.stars.forEach((c, i) => {
+      if ((i + tick) % 4 === 0) c.setAttribute('opacity', LEVELS[(i * 7 + tick) % LEVELS.length])
+    })
+    // 원래 구조에서는 단계·선택에 따라 일부 노드가 생기고 없어졌다 → 이름표 하나를 번갈아 붙였다 뗀다
+    const { t, g } = parts.labels[tick % parts.labels.length]
+    if (t.isConnected) t.remove()
+    else g.appendChild(t)
+  }
+
+  if (mode === 'C') {
+    $('host').appendChild(card)
+    card.style.position = 'relative'
+    tickTimer = setInterval(update, TICK_MS)
+  } else {
+    const canvas = document.createElement('canvas')
+    canvas.setAttribute('content', 'drawable')
+    card.setAttribute('drawable', '')
+    canvas.appendChild(card)
+    $('host').appendChild(canvas)
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    canvas.width = Math.round(400 * dpr)
+    canvas.height = Math.round(340 * dpr)
+    const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, depth: false })
+    if (!gl) { log('webgl2 없음'); return }
+    const VS = `#version 300 es
+in vec2 aPos; uniform vec4 uRect; uniform vec2 uSize; out vec2 vUv;
+void main() { vUv = aPos; vec2 p = uRect.xy + aPos * uRect.zw;
+  gl_Position = vec4(p.x / uSize.x * 2.0 - 1.0, 1.0 - p.y / uSize.y * 2.0, 0.0, 1.0); }`
+    const FS = `#version 300 es
+precision mediump float; in vec2 vUv; uniform sampler2D uTex; out vec4 o;
+void main() { o = texture(uTex, vUv); }`
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s }
+    const prog = gl.createProgram()
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS))
+    gl.bindAttribLocation(prog, 0, 'aPos'); gl.linkProgram(prog)
+    const buf = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW)
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+    const tex = gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D, tex)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    let tw = 0, th = 0, paints = 0, windowStart = performance.now()
+    const X = 16, Y = 16
+
+    const onPaint = (ev) => {
+      // 포트폴리오 lib/loopGuard와 같은 생각: 2초에 300번 넘게 paint가 오면 폭주로 보고 멈춘다
+      const now = performance.now()
+      if (now - windowStart > 2000) { windowStart = now; paints = 0 }
+      if (++paints > 300) { stopAll('paint 폭주(2초에 300번 초과)'); return }
+      if (ev.changedElements && ev.changedElements.length === 0 && tw) return
+      const { width, height } = canvas.getElementImageDefaultSize(card)
+      const w = Math.max(1, Math.ceil(width)), h = Math.max(1, Math.ceil(height))
+      gl.bindTexture(gl.TEXTURE_2D, tex)
+      if (w !== tw || h !== th) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); tw = w; th = h }
+      gl.texElementSubImage2D(gl.TEXTURE_2D, 0, 0, 0, card)
+      const k = canvas.width / 400
+      gl.viewport(0, 0, canvas.width, canvas.height)
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT)
+      gl.useProgram(prog)
+      gl.uniform4f(gl.getUniformLocation(prog, 'uRect'), X * k, Y * k, w, h)
+      gl.uniform2f(gl.getUniformLocation(prog, 'uSize'), canvas.width, canvas.height)
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+      canvas.updateElementGeometry(card, { canvasTransform: new DOMMatrix().translate(X, Y) })
+    }
+    canvas.addEventListener('paint', onPaint)
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); log('webglcontextlost') })
+    canvas.requestPaint()
+    tickTimer = setInterval(update, TICK_MS)
+    cleanup = () => {
+      canvas.removeEventListener('paint', onPaint)
+      gl.deleteTexture(tex); gl.deleteBuffer(buf); gl.deleteProgram(prog)
+      canvas.width = 1; canvas.height = 1 // 0×0은 쓰지 않는다(재현 시도 1 참고)
+    }
+  }
+  // 포커스도 원래처럼 별지도에 둔다 (포커스된 role=application이 조건일 수 있음)
+  setTimeout(() => card.querySelector('[role=application]')?.focus({ preventScroll: true }), 100)
+  safetyTimer = setTimeout(() => stopAll(`안전 타이머 ${SAFETY_MS}ms — 여기까지 왔다면 렌더러는 멈추지 않았음`), SAFETY_MS)
+})
+$('stop').addEventListener('click', () => stopAll('사용자'))
+</script>
+</body>
+</html>

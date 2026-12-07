@@ -1,0 +1,225 @@
+<!doctype html>
+<!--
+  재현 시도 1 — HTML-in-Canvas(drawable) 캔버스에서 WEBGL_lose_context.loseContext()
+
+  ※ 이 파일은 포트폴리오 밖에서 같은 멈춤이 나는지 "아직 확인하지 않은" 최소 재현 시도다.
+    포트폴리오(proto/combined 9da2ddc 빌드)에서 관찰한 순서를 그대로 옮겼을 뿐,
+    이 파일로 멈춤이 재현된다는 보장은 없다. 결과를 아래 '실제'에 적어 달라.
+
+  기대:
+    - [시작]을 누르면 화면 밖(아래쪽) drawable 캔버스에 WebGL2 컨텍스트를 만들고, 첫 그림을 그린 뒤
+      약 20ms 후 정리(텍스처 삭제 + 그리기 버퍼 0×0 또는 1×1) → loseContext()를 부른다.
+    - 'webglcontextlost'가 오고(preventDefault), 선택하면 2초 뒤 restoreContext()로 되살린다.
+    - 그동안 위쪽 '심장 박동' 숫자와 회전 막대는 계속 움직이고, 탭은 계속 반응해야 한다.
+  실제 (포트폴리오에서 관찰, 이 파일로는 미확인):
+    - 포트폴리오 배포 빌드에서는 같은 순서(화면 밖 drawable 캔버스: 컨텍스트 생성 → 약 20ms 뒤
+      0×0 축소 + loseContext)가 있던 빌드만, 페이지를 열자마자 렌더러가 멈췄다(탭 전체 무응답).
+    - JS 쪽은 jsdom에서 실제 번들을 돌려 루프가 없음을 확인했다. 크롬 안의 원인은 추정(미확인)이다.
+    - 이 파일로 재현되는지: (여기에 적기 — 예: "재현됨 / 안 됨 / 모드 C에서만")
+  크롬 버전:
+    - 관찰: Chrome 158.0.8127.89 (Windows 11), 포트폴리오 배포 빌드
+    - 이 파일 시험: (여기에 적기)
+
+  모드(어느 단계가 원인인지 가르기 위해):
+    A. 0×0 축소 + loseContext   ← 포트폴리오에서 멈췄던 순서
+    B. loseContext만 (버퍼 크기 그대로)
+    C. 0×0 축소만 (loseContext 없음)
+    D. 1×1 축소만 (loseContext 없음) ← 포트폴리오의 수정 방식, 대조군
+
+  주의: 렌더러가 정말 멈추면 이 페이지의 JS도 멈추므로 안전 타이머가 도움이 안 된다.
+        그때는 탭을 닫거나 크롬 작업 관리자(Shift+Esc)에서 해당 탭 프로세스를 끝낸다.
+        안전 타이머는 '멈추지 않은 경우' 10초 뒤 모든 반복·리스너를 정리하는 용도다.
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repro 1: loseContext on drawable canvas</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 16px; background: #0b0f14; color: #e7edf3; }
+  fieldset { border: 1px solid #334; margin: 8px 0; }
+  #log { white-space: pre-wrap; font: 12px/1.4 ui-monospace, monospace; background: #111821; padding: 8px; max-height: 40vh; overflow: auto; }
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid #3ee0d0; border-right-color: transparent; border-radius: 50%; animation: s 0.8s linear infinite; vertical-align: middle; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  canvas { display: block; width: 480px; height: 300px; border: 1px dashed #556; }
+  .card { position: absolute; left: 0; top: 0; width: 220px; height: 140px; box-sizing: border-box; padding: 12px; background: #1b2633; border: 1px solid #3ee0d0; border-radius: 6px; color: #e7edf3; }
+  #spacer { height: 0; }
+</style>
+</head>
+<body>
+<h1>재현 시도 1: drawable 캔버스에서 loseContext()</h1>
+<p>심장 박동: <span class="spin" aria-hidden="true"></span> <span id="beat">0</span> 프레임 · <span id="support"></span></p>
+
+<fieldset>
+  <legend>모드</legend>
+  <label><input type="radio" name="mode" value="A" checked> A. 0×0 + loseContext (포트폴리오에서 멈춘 순서)</label><br>
+  <label><input type="radio" name="mode" value="B"> B. loseContext만</label><br>
+  <label><input type="radio" name="mode" value="C"> C. 0×0만</label><br>
+  <label><input type="radio" name="mode" value="D"> D. 1×1만 (수정 방식, 대조군)</label>
+</fieldset>
+<label><input type="checkbox" id="offscreen" checked> 대상 캔버스를 화면 밖(아래 200vh)에 둔다 (포트폴리오와 같음)</label><br>
+<label><input type="checkbox" id="extra" checked> 화면 안 drawable 캔버스 2개를 더 만든다 (포트폴리오처럼 컨텍스트 3개)</label><br>
+<label><input type="checkbox" id="restore"> 2초 뒤 restoreContext()</label><br>
+<button id="start" type="button">시작</button>
+<button id="stop" type="button">정리</button>
+<div id="log" role="log"></div>
+<div id="onscreen"></div>
+<div id="spacer"></div>
+<div id="target"></div>
+
+<script>
+'use strict'
+const SAFETY_MS = 10000
+const LOSE_AFTER_MS = 20
+
+const $ = (id) => document.getElementById(id)
+const t0 = performance.now()
+const log = (msg) => { $('log').textContent += `[${(performance.now() - t0).toFixed(0).padStart(6)}ms] ${msg}\n` }
+
+// 포트폴리오 lib/htmlInCanvas.ts와 같은 기능 감지
+function supportsHtmlInCanvas() {
+  try {
+    const c = document.createElement('canvas')
+    c.setAttribute('content', 'drawable')
+    if (c.content !== 'drawable') return false
+    for (const m of ['requestPaint', 'getElementImageDefaultSize', 'updateElementGeometry', 'clearElementGeometry']) {
+      if (typeof c[m] !== 'function') return false
+    }
+    if (typeof WebGL2RenderingContext === 'undefined') return false
+    return typeof WebGL2RenderingContext.prototype.texElementSubImage2D === 'function'
+  } catch { return false }
+}
+const supported = supportsHtmlInCanvas()
+$('support').textContent = supported ? 'HTML-in-Canvas 지원' : 'HTML-in-Canvas 미지원 — 시험 불가'
+$('start').disabled = !supported
+
+// 심장 박동: 렌더러가 살아 있는지 눈으로 본다
+let beats = 0
+;(function beat() { beats++; $('beat').textContent = beats; requestAnimationFrame(beat) })()
+
+const VS = `#version 300 es
+in vec2 aPos; uniform vec4 uRect; uniform vec2 uSize; out vec2 vUv;
+void main() { vUv = aPos; vec2 p = uRect.xy + aPos * uRect.zw;
+  gl_Position = vec4(p.x / uSize.x * 2.0 - 1.0, 1.0 - p.y / uSize.y * 2.0, 0.0, 1.0); }`
+const FS = `#version 300 es
+precision mediump float; in vec2 vUv; uniform sampler2D uTex; out vec4 o;
+void main() { o = texture(uTex, vUv); }`
+
+/** drawable 캔버스 하나: 카드 1장을 paint 때 텍스처로 올려 1:1로 그리고 위치를 알린다 */
+function makeScene(host, label) {
+  const canvas = document.createElement('canvas')
+  canvas.setAttribute('content', 'drawable')
+  const card = document.createElement('div')
+  card.className = 'card'
+  card.setAttribute('drawable', '')
+  card.innerHTML = `<strong>${label}</strong><p>진짜 HTML 카드 <a href="#">링크</a></p>`
+  canvas.appendChild(card)
+  host.appendChild(canvas)
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  canvas.width = Math.round(480 * dpr)
+  canvas.height = Math.round(300 * dpr)
+  const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, depth: false })
+  if (!gl) throw new Error('webgl2 없음')
+
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s }
+  const prog = gl.createProgram()
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS))
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS))
+  gl.bindAttribLocation(prog, 0, 'aPos')
+  gl.linkProgram(prog)
+  const buf = gl.createBuffer()
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW)
+  gl.enableVertexAttribArray(0)
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+  const tex = gl.createTexture()
+  gl.bindTexture(gl.TEXTURE_2D, tex)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  let tw = 0, th = 0, painted = 0
+  const X = 16, Y = 16 // 카드를 캔버스 CSS px (16,16)에 1:1로 그린다
+
+  const onPaint = () => {
+    if (gl.isContextLost()) return
+    painted++
+    const { width, height } = canvas.getElementImageDefaultSize(card)
+    const w = Math.max(1, Math.ceil(width)), h = Math.max(1, Math.ceil(height))
+    gl.bindTexture(gl.TEXTURE_2D, tex)
+    if (w !== tw || h !== th) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+      tw = w; th = h
+    }
+    gl.texElementSubImage2D(gl.TEXTURE_2D, 0, 0, 0, card)
+    const k = canvas.width / 480
+    gl.viewport(0, 0, canvas.width, canvas.height)
+    gl.clearColor(0, 0, 0, 0)
+    gl.clear(gl.COLOR_BUFFER_BIT)
+    gl.useProgram(prog)
+    gl.uniform4f(gl.getUniformLocation(prog, 'uRect'), X * k, Y * k, w, h)
+    gl.uniform2f(gl.getUniformLocation(prog, 'uSize'), canvas.width, canvas.height)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    canvas.updateElementGeometry(card, { canvasTransform: new DOMMatrix().translate(X, Y) })
+  }
+  canvas.addEventListener('paint', onPaint)
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); log(`${label}: webglcontextlost`) })
+  canvas.addEventListener('webglcontextrestored', () => { log(`${label}: webglcontextrestored`); canvas.requestPaint() })
+  canvas.requestPaint()
+
+  return {
+    canvas, gl, label,
+    get painted() { return painted },
+    /** 포트폴리오의 정리 함수와 같은 일: 텍스처·프로그램·버퍼 삭제 후 그리기 버퍼 축소 */
+    release(size) {
+      canvas.removeEventListener('paint', onPaint)
+      gl.deleteTexture(tex); gl.deleteBuffer(buf); gl.deleteProgram(prog)
+      if (size != null) { canvas.width = size; canvas.height = size }
+    },
+    remove() { canvas.remove() },
+  }
+}
+
+let scenes = []
+let timers = []
+function cleanupAll(reason) {
+  timers.forEach(clearTimeout); timers = []
+  scenes.forEach((s) => { try { s.release(1) } catch {} s.remove() }); scenes = []
+  $('spacer').style.height = '0'
+  log(`정리 (${reason})`)
+}
+
+$('start').addEventListener('click', () => {
+  cleanupAll('다시 시작')
+  const mode = document.querySelector('input[name=mode]:checked').value
+  const off = $('offscreen').checked
+  $('spacer').style.height = off ? '200vh' : '0'
+  log(`시작: 모드 ${mode}, 화면 밖=${off}, 추가 캔버스=${$('extra').checked}, restore=${$('restore').checked}`)
+  try {
+    // 포트폴리오의 등록 순서: 회랑(화면 안) → 타임라인(화면 밖) → 히어로(화면 안)
+    if ($('extra').checked) scenes.push(makeScene($('onscreen'), 'onscreen-1'))
+    const target = makeScene($('target'), 'target')
+    scenes.push(target)
+    if ($('extra').checked) scenes.push(makeScene($('onscreen'), 'onscreen-2'))
+
+    timers.push(setTimeout(() => {
+      log(`target: 첫 paint 횟수 ${target.painted} → 정리 시작`)
+      const ext = target.gl.getExtension('WEBGL_lose_context')
+      if (mode === 'A') { target.release(0); ext.loseContext(); log('target: 0×0 + loseContext() 호출') }
+      if (mode === 'B') { target.release(null); ext.loseContext(); log('target: loseContext() 호출') }
+      if (mode === 'C') { target.release(0); log('target: 0×0') }
+      if (mode === 'D') { target.release(1); log('target: 1×1') }
+      if ((mode === 'A' || mode === 'B') && $('restore').checked) {
+        timers.push(setTimeout(() => { ext.restoreContext(); log('target: restoreContext() 호출') }, 2000))
+      }
+    }, LOSE_AFTER_MS))
+  } catch (e) {
+    log('예외: ' + e)
+  }
+  // 안전 타이머: 멈추지 않았다면 10초 뒤 모두 정리 (멈췄다면 이 타이머도 돌지 못한다)
+  timers.push(setTimeout(() => cleanupAll(`안전 타이머 ${SAFETY_MS}ms — 여기까지 왔다면 렌더러는 멈추지 않았음`), SAFETY_MS))
+})
+$('stop').addEventListener('click', () => cleanupAll('사용자'))
+</script>
+</body>
+</html>
