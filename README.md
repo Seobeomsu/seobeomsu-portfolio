@@ -37,6 +37,36 @@ NEXT_PUBLIC_ENABLE_EN=1 npm run build && NEXT_PUBLIC_ENABLE_EN=1 npm run test:bu
 
 검토를 마치고 공개하려면 `.github/workflows/deploy.yml`의 빌드 단계에 `env: NEXT_PUBLIC_ENABLE_EN: '1'`을 넣는다.
 
+## 밝은 테마 설정 (`NEXT_PUBLIC_ENABLE_THEME`)
+
+밝은 테마는 사용자 검토 전이라 **기본은 꺼져 있다** — 지금처럼 어두운 테마만, 마크업도 그대로다. 빌드 때 정한다(코드: `lib/theme.ts`).
+
+| | 기본 (비우거나 `1`이 아닌 값) | `NEXT_PUBLIC_ENABLE_THEME=1` |
+|---|---|---|
+| 테마 | 어두운 테마만 | 기기 설정(`prefers-color-scheme`)을 따른다. 메뉴 오른쪽 `auto / dark / light`로 고르면 localStorage에 기억(못 하면 이번 페이지만) |
+| 첫 그림 | 그대로 | `<body>` 맨 앞 인라인 스크립트가 `<html data-theme>`을 먼저 정한다(어두운 화면이 번쩍이지 않게) |
+| 3D | 그대로 | 바닥 격자 색은 CSS 변수 `--color-signal`, 카드·패널은 HTML이라 토큰을 그대로 따른다. 테마를 바꾸면 텍스처를 다시 올린다 |
+
+어두운 테마는 `@theme` 토큰을 건드리지 않으므로 지금과 똑같다. 밝은 값은 `app/globals.css`의 `:root[data-theme="light"]` 한 곳.
+글자 토큰 대비(WCAG AA 4.5:1 이상, `__tests__/lib/theme.test.ts`가 CSS 파일을 읽어 잰다):
+
+| 글자 토큰 (밝은 값) | `ink` #f4f6f8 위 | `ink-2` #ffffff 위 |
+|---|---|---|
+| `fg` #0e1620 | 16.79 | 18.19 |
+| `fg-dim` #38475a | 8.74 | 9.47 |
+| `muted` #55657a | 5.49 | 5.95 |
+| `signal` #08645d | 6.48 | 7.02 |
+| `amber` #8a5000 | 6.00 | 6.51 |
+
+색 배경 위: `text-ink`/`bg-signal` 6.48, `text-ink`/`bg-amber` 6.00, `text-signal`/`bg-signal/15` 5.17(ink)·5.56(ink-2), `text-amber`/`bg-amber/10` 5.20·5.62.
+아직 손대지 않은 것: 상세 페이지 손그림 SVG·히어로 글로우 등 컴포넌트 안에 직접 쓴 rgba/hex 색(밝은 배경에서는 옅게 보인다) — 공개 전 크롬에서 확인할 것.
+
+```bash
+NEXT_PUBLIC_ENABLE_THEME=1 npm run build   # 밝은 테마 미리보기 빌드
+```
+
+공개하려면 `.github/workflows/deploy.yml`의 빌드 단계에 `env: NEXT_PUBLIC_ENABLE_THEME: '1'`을 넣는다.
+
 ## 3D 보기 설정 (`NEXT_PUBLIC_3D_MODE`)
 
 빌드 때 한 번 정한다(정적 내보내기라 배포 뒤에는 바뀌지 않는다). 한국어 `/`와 영어 `/en/`이 같은 값을 쓴다.
@@ -90,6 +120,9 @@ lib/protoFlags.ts       3D 보기 설정 (NEXT_PUBLIC_3D_MODE · ?proto= · ?no3
 components/ui/live/ · LiveCardBody.tsx  시안 A 맛보기 (lib/liveProto.ts)
 components/space/       시안 B 설계도 공간 — 3D 히어로·경력 타임라인 (lib/blueprintSpace.ts, lib/glPool.ts)
 lib/htmlInCanvas.ts     기능 감지, 보기 설정 저장
+components/lazyComponent.ts  3D 코드를 쓸 때만 받기(동적 import, 올 때까지 2D 그대로)
+lib/qualityTier.ts · qualityTierClient.ts  3D 화질 단계(순수 규칙 / 브라우저 쪽 페이지 전체 단계)
+lib/theme.ts · components/ThemeToggle.tsx  밝은 테마(NEXT_PUBLIC_ENABLE_THEME, 기본 끔)
 lib/coverflow.ts        회랑 배치 계산(순수 함수), 그리기 버퍼 상한
 lib/mat4.ts             4x4 행렬 (열 우선, DOMMatrix와 같은 순서)
 types/html-in-canvas.d.ts  HTML-in-Canvas 타입 보강 (모두 optional)
@@ -101,6 +134,23 @@ types/html-in-canvas.d.ts  HTML-in-Canvas 타입 보강 (모두 optional)
 2. 캔버스의 `paint` 이벤트에서 바뀐 카드(`changedElements`)만 `gl.texElementSubImage2D`로 텍스처에 올리고, WebGL2로 카드 판·반사·바닥 격자를 그린다.
 3. 각 카드의 최종 변환(요소 CSS px → 캔버스 CSS px)을 `canvas.updateElementGeometry(el, { canvasTransform })`로 알려 준다. 그래서 링크 클릭, 탭 이동, 포커스 표시, 화면 읽기 프로그램이 3D로 그려진 자리 그대로 동작한다. 멀리 있는 카드는 `clearElementGeometry`.
 4. 움직일 때만 `requestPaint()`를 부른다. 멈춰 있으면 GPU를 쓰지 않는다. 그리기 버퍼는 기기 픽셀 비율 최대 2배·4백만 픽셀로 제한한다.
+5. 3D 코드(회랑·시안 B 공간)는 동적 import로 따로 받는 청크다(`components/lazyComponent.ts`). 2D 방문자와 첫 화면은 받지 않고, 3D를 쓸 때도 청크가 올 때까지 2D가 그대로 보인다.
+
+### 화질 단계 (`lib/qualityTier.ts`, 브라우저 쪽 `lib/qualityTierClient.ts`)
+
+페이지의 3D 캔버스(회랑·히어로·타임라인)가 한 단계를 같이 쓴다. 한 번 내려가면 그 세션(탭) 동안 다시 올리지 않는다(sessionStorage, 새로 고침해도 유지).
+
+| 단계 | MSAA | 그리기 배율 상한 | 바닥 반사 | 바닥 격자 | 회랑 옆 카드 |
+|---|---|---|---|---|---|
+| high | 기기 픽셀 비율 < 2면 켬 | 2 | 켬 | 잔 격자 + 굵은 격자 | 양쪽 3장 |
+| medium | 끔 | 1.25 | 끔 | 잔 격자 + 굵은 격자 | 양쪽 3장 |
+| low | 끔 | 1 | 끔 | 굵은 격자만 | 양쪽 2장(둘째는 흐리게) |
+| off | 3D를 끄고 기존 2D | | | | |
+
+- 처음 단계: 메모리 ≤ 2GB 또는 코어 ≤ 2 → low, 메모리 ≤ 4GB·코어 ≤ 4·기기 픽셀 비율 ≥ 3 → medium, 그 밖(모르는 신호 포함) high. 컨텍스트를 만든 뒤 `WEBGL_debug_renderer_info`가 있으면(묻는 창 없음) 렌더러 이름을 보고 SwiftShader·llvmpipe 같은 소프트웨어 렌더러면 off.
+- 실행 중: 움직이는 동안 rAF 간격을 모아 최근 1초의 p90이 24ms를 넘으면 한 단계 내린다(두 캔버스가 같은 느림을 알려도 1.5초 안에는 한 번만). MSAA는 컨텍스트 속성이라 high → medium에서 캔버스를 한 번 새로 만든다.
+- 개발 모드(`next dev`)에서만 콘솔에 `[quality]` 로그가 찍히고 `window.__quality`로 지금 단계를 볼 수 있다. 배포 빌드에는 드러내지 않는다.
+- 다시 high로 시험하려면 탭을 새로 열거나 sessionStorage의 `seobeomsu-portfolio:quality-tier`를 지운다.
 
 참고 문서: [Chrome 블로그](https://developer.chrome.com/blog/html-in-canvas) · [WebGL 가이드](https://developer.chrome.com/docs/web-platform/html-in-canvas/webgl) · [WICG 설명서](https://github.com/WICG/html-in-canvas). 크롬 157부터 정식 기능.
 
@@ -115,6 +165,7 @@ types/html-in-canvas.d.ts  HTML-in-Canvas 타입 보강 (모두 optional)
 | '움직임 줄이기' 꺼짐 (켜져 있어도 사용자가 3D를 고르면 즉시 전환·시차 없음) | 2D |
 | 사용자가 '목록'을 고르지 않음 (localStorage에 기억) | 2D |
 | 3D 모드가 `off`가 아니고 주소에 `?no3d`가 없음 | 2D |
+| 화질 단계가 off가 아님 (소프트웨어 렌더러였거나 이 세션에서 계속 느렸으면 off) | 2D |
 
 3D가 뜬 뒤에도 WebGL2를 못 열거나, 설정·그리기 중 예외, 컨텍스트 손실, 화면에 보였는데 2.5초 안에 첫 그림이 없으면 스스로 2D로 바꾼다. JS가 꺼져 있어도 내용은 모두 보인다.
 
@@ -132,6 +183,15 @@ types/html-in-canvas.d.ts  HTML-in-Canvas 타입 보강 (모두 optional)
   3. `npm run build` → `npm run test:build` — 정적 HTML 점검
   4. `npm run check:budget` — **용량 예산** (`scripts/check-budget.mjs`)
      - 홈 JS 합계: `out/index.html`이 부르는 `_next/static/**.js`를 모두 더한 값 ≤ 911 KB (측정 792.5 KB + 15%, gzip 242 KB)
+     - 첫 로드 JS(initial): 위에서 nomodule 폴리필을 뺀 값 ≤ 858 KB (측정 746.4 KB + 15%, gzip 227.5 KB). 3D 그리기 코드(셰이더가 든 청크)가 여기 섞이면 실패. 첫 화면 전에 받는 HTML·CSS·미리 받는 글꼴과 나중에 받는 3D 청크도 표로 찍는다.
+
+       | 첫 로드 (`out/index.html`) | 나누기 전 (release/candidate 1662983) | 나눈 뒤 |
+       |---|---|---|
+       | JS (nomodule 빼고) | 775.8 KB (gz 236.6) | 746.4 KB (gz 227.5) |
+       | HTML | 68.0 KB (gz 12.9) | 69.5 KB (gz 13.0) — RSC 데이터의 청크 목록이 길어짐, 마크업은 같음 |
+       | CSS 3개 | 280.5 KB (gz 84.4) | 280.8 KB (gz 84.5) — 밝은 테마 토큰 |
+       | 글꼴 미리 받기 4개 (woff2) | 39.4 KB | 39.4 KB |
+       | 나중에 받는 3D 청크 | 없음(첫 로드에 섞임) | 3개 62.0 KB (gz 25.9) — 기본(gallery)은 회랑 1개 약 20 KB만 |
      - 이미지: `out/` 안의 이미지 파일 하나하나 ≤ 300 KB
      - 정적 HTML: `out/`의 `.html` 하나하나 ≤ 80 KB (`en/index.html` 측정 69.5 KB + 15% — 언어별 SEO 메타·JSON-LD·언어 전환이 들어가며 60.3 KB에서 다시 잼)
      - 기능을 넣어 정당하게 커졌으면 다시 재서 스크립트 맨 위 `MEASURED`를 고친다.
