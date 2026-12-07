@@ -9,7 +9,7 @@ export interface ExperienceItem {
 export const experiences: ExperienceItem[] = [
   {
     period: '2025.10 — 2026.04',
-    title: 'KT AIVLE School 6기',
+    title: 'KT AIVLE School 8기',
     organization: 'KT · AI 개발자 과정',
     description: 'AI · 백엔드 · 클라우드 집중 교육. 미니프로젝트 5회 수행.',
     category: 'education',
