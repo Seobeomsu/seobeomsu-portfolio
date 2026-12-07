@@ -12,6 +12,8 @@ import './resume.css'
 
 const DESCRIPTION = `${PERSON_NAME} 이력서 — ${JOB_TITLE} · Java · Spring Boot. 인쇄하거나 PDF로 저장할 수 있는 A4 이력서.`
 
+const OG_IMAGE = { url: `${BASE_PATH}/opengraph-image.png`, width: 1200, height: 630, alt: `${PERSON_NAME} — ${JOB_TITLE}` }
+
 export const metadata: Metadata = {
   title: '이력서',
   description: DESCRIPTION,
@@ -25,7 +27,14 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     // 하위 페이지가 openGraph를 새로 쓰면 루트의 파일 규칙 이미지(app/opengraph-image.png)가 빠지므로 직접 넣는다.
     // metadataBase가 origin이라 basePath를 붙여 쓴다.
-    images: [{ url: `${BASE_PATH}/opengraph-image.png`, width: 1200, height: 630, alt: `${PERSON_NAME} — ${JOB_TITLE}` }],
+    images: [OG_IMAGE],
+  },
+  // openGraph와 같은 이유로 twitter도 직접 쓴다(루트 layout의 twitter를 덮어써야 제목·주소가 이력서 것이 된다)
+  twitter: {
+    card: 'summary_large_image',
+    title: `이력서 | ${PERSON_NAME}`,
+    description: DESCRIPTION,
+    images: [{ url: OG_IMAGE.url, alt: OG_IMAGE.alt }],
   },
 }
 
@@ -42,13 +51,14 @@ export default function ResumePage() {
 
   return (
     <div className="resume-shell">
-      <div className="resume-toolbar">
+      {/* 도구 막대도 랜드마크 안에 둔다(axe region: 모든 내용은 랜드마크 안에) */}
+      <nav className="resume-toolbar" aria-label="이력서 도구">
         <Link href="/" className="resume-back">
           ← 포트폴리오로
         </Link>
         <span className="resume-hint">A4 · 인쇄 창에서 ‘PDF로 저장’을 고르세요</span>
         <PrintButton className="resume-print" />
-      </div>
+      </nav>
 
       <main className="resume">
         <header className="r-header">

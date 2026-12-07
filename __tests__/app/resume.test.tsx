@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import ResumePage from '@/app/(ko)/resume/page'
+import ResumePage, { metadata } from '@/app/(ko)/resume/page'
 import { projects } from '@/data/projects'
 import { experiences } from '@/data/experience'
 import { EMAIL } from '@/data/contact'
@@ -25,6 +25,22 @@ describe('/resume/ 인쇄용 이력서', () => {
     expect(screen.getByText(EMAIL)).toBeInTheDocument()
     expect(screen.getByText('github.com/Seobeomsu')).toBeInTheDocument()
     expect(container.textContent).not.toMatch(/01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/) // 휴대폰 번호 없음
+  })
+
+  it('도구 막대(돌아가기·인쇄)가 랜드마크 안에 있다 (axe region)', () => {
+    render(<ResumePage />)
+    const nav = screen.getByRole('navigation', { name: '이력서 도구' })
+    expect(nav).toContainElement(screen.getByRole('button', { name: 'PDF로 저장(인쇄)' }))
+    expect(screen.getByRole('main')).toBeInTheDocument()
+  })
+
+  it('twitter 메타데이터가 openGraph와 같은 제목·설명·이미지를 쓴다', () => {
+    const og = metadata.openGraph as { title: string; description: string; images: { url: string }[] }
+    const tw = metadata.twitter as { card: string; title: string; description: string; images: { url: string }[] }
+    expect(tw.card).toBe('summary_large_image')
+    expect(tw.title).toBe(og.title)
+    expect(tw.description).toBe(og.description)
+    expect(tw.images[0].url).toBe(og.images[0].url)
   })
 
   it('PDF로 저장(인쇄) 버튼이 window.print()를 부른다', async () => {
