@@ -110,6 +110,7 @@ export function StarMapDemo({ animate, tabIndex }: Omit<DemoProps, 'project'>) {
   return (
     <>
       <DemoHeader title="북두칠성으로 북극성 찾기" sub="하늘을 끌어 옮기고, 별을 누르면 이름이 보여요." />
+      <div>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${SKY_W} ${SKY_H}`}
@@ -127,7 +128,7 @@ export function StarMapDemo({ animate, tabIndex }: Omit<DemoProps, 'project'>) {
         onPointerCancel={endDrag}
         onLostPointerCapture={endDrag}
         style={{ touchAction: 'none' }}
-        className="w-full h-auto rounded-sm border border-line-2 bg-[#05080d] cursor-grab active:cursor-grabbing select-none outline-none focus-visible:border-signal/70"
+        className="block w-full h-auto rounded-sm border border-line-2 bg-[#05080d] cursor-grab active:cursor-grabbing select-none outline-none focus-visible:border-signal/70"
       >
         {BG_STARS.map((s, i) => {
           const p = pos(s)
@@ -196,6 +197,7 @@ export function StarMapDemo({ animate, tabIndex }: Omit<DemoProps, 'project'>) {
           </g>
         )}
       </svg>
+      </div>
       <p className="text-[12px] text-fg-dim leading-snug mt-2 min-h-[2.5em]" aria-live="polite">
         {scene.caption}
       </p>
