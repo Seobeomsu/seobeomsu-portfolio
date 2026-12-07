@@ -60,7 +60,7 @@ describe('영어 프로젝트 (2D 대체 화면·상세 창)', () => {
 
   it('Details 버튼이 영어 상세 창을 연다', () => {
     render(<Projects />, { wrapper: En })
-    fireEvent.click(screen.getByRole('button', { name: `${projectsEn[0].title} details` }))
+    fireEvent.click(screen.getByRole('button', { name: `Details for ${projectsEn[0].title}` }))
     const dialog = screen.getByRole('dialog', { name: projectsEn[0].title })
     expect(within(dialog).getByRole('button', { name: 'Close' })).toBeInTheDocument()
     expect(within(dialog).getByText('Capstone project')).toBeInTheDocument()

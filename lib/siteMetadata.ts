@@ -19,8 +19,8 @@ const TEXT: Record<Locale, { title: string; description: string; ogDescription: 
   // DRAFT — English metadata, not reviewed by the site owner yet.
   en: {
     title: 'Beomsu Seo | Backend Developer Portfolio',
-    description: 'Backend developer working with Java · Spring Boot. I define problems and solve them with structure.',
-    ogDescription: 'Java · Spring Boot · Cloud — I define problems and solve them with structure.',
+    description: 'Backend developer working with Java and Spring Boot. I define problems and solve them structurally.',
+    ogDescription: 'Java · Spring Boot · Cloud — I define problems and solve them structurally.',
     ogLocale: 'en_US',
   },
 }
