@@ -1,7 +1,7 @@
 'use client'
 /**
  * 시안 B(설계도 공간)를 켤지 정한다. 모두 만족해야 3D:
- * - 주소에 ?proto=space (없으면 지금 사이트 그대로)
+ * - 3D 모드가 space·both (NEXT_PUBLIC_3D_MODE 빌드 기본값, 미리보기는 ?proto=space). ?no3d 면 끔
  * - HTML-in-Canvas + WebGL2 지원 (Projects와 같은 감지)
  * - 가로 768px·세로 500px 이상, 움직임 줄이기 꺼짐
  * 서버 스냅샷(정적 HTML)은 언제나 false → 2D.

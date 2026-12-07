@@ -1,10 +1,8 @@
 'use client'
 /**
- * 별도리 맛보기(기본): 북두칠성 → 북극성 찾기 시나리오를 단계 단추로만 따라가는 도식.
- * proto/live-cards의 StarScenarioDemo 방식(끌기 없음)으로 되돌린 것이다.
- *
- * 왜: 끌어서 옮기는 별지도(StarMapDemo)가 배포 빌드에서 렌더러를 멈추게 하는 문제가 알려져 있다
- * (fix/starmap-freeze에서 고치는 중). 그래서 별지도는 ?proto=live,starmap 에서만 쓰고, 기본은 이 도식이다.
+ * 별도리 맛보기(대체): 북두칠성 → 북극성 찾기 시나리오를 단계 단추로만 따라가는 도식(끌기 없음).
+ * 기본은 끌기 별지도(StarMapDemo)이고, 이 도식은 ?proto=live,steps 에서만 쓴다
+ * (별지도 멈춤 문제가 다시 생기면 비교·대체용으로 남겨 둠).
  *
  * - 데이터·엔진은 별지도와 같은 lib/starScenario(SCENARIO·stateAt), 화면 위치는 lib/starMap의 project로
  *   단계가 정한 시야(VIEWS)에 고정해서 그린다. 포인터·키 처리 없음, 반짝임 없음 → 단추를 누를 때만 바뀐다(3D에서 GPU 0).

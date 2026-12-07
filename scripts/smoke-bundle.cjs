@@ -4,6 +4,7 @@
  * 시간에 따라 '스크롤 위치'(보이는 섹션)를 바꾼다.
  *
  *   node scripts/smoke-bundle.cjs "?proto=both"        (먼저 npm run build)
+ *   SMOKE_PAGE=en/ node scripts/smoke-bundle.cjs ""    영어판(out/en/index.html), 주소 없이 = 빌드 모드(NEXT_PUBLIC_3D_MODE) 그대로
  *
  * 끝나면 단계마다 rAF·requestPaint·paint·컨텍스트 만들기/놓기/되살리기 횟수를 찍고,
  * 멈춰 있어야 할 때(조용한 구간) 프레임이 계속 돌면 실패(exit 1). 동기 무한 루프면 이 스크립트가 끝나지 않으므로
@@ -16,6 +17,8 @@ const { JSDOM, ResourceLoader, VirtualConsole } = require('jsdom')
 const OUT = path.join(__dirname, '..', 'out')
 const BASE = '/seobeomsu-portfolio'
 const search = process.argv[2] ?? '?proto=both'
+// 열 페이지: '' = 한국어 홈(out/index.html), 'en/' = 영어 홈(out/en/index.html)
+const PAGE = (process.env.SMOKE_PAGE ?? '').replace(/^\/+/, '').replace(/([^/])$/, '$1/')
 const PHASE_MS = Number(process.env.PHASE_MS ?? 3000)
 
 // 스크롤 단계: 보이는 섹션과 '가까운'(한 화면 안) 섹션
@@ -43,7 +46,7 @@ let phase = 0
 const events = []
 const secOf = (el) => (el.closest && el.closest('section') ? el.closest('section').id : '?')
 
-const html = fs.readFileSync(path.join(OUT, 'index.html'), 'utf8')
+const html = fs.readFileSync(path.join(OUT, PAGE, 'index.html'), 'utf8')
 const vc = new VirtualConsole()
 const logs = []
 vc.on('log', (...a) => logs.push(['log', a.join(' ')]))
@@ -53,7 +56,7 @@ vc.on('error', (...a) => logs.push(['error', a.join(' ').slice(0, 300)]))
 vc.on('jsdomError', (e) => logs.push(['jsdomError', String(e && e.message).slice(0, 300)]))
 
 const dom = new JSDOM(html, {
-  url: `http://localhost${BASE}/${search}`,
+  url: `http://localhost${BASE}/${PAGE}${search}`,
   runScripts: 'dangerously',
   resources: new OutLoader(),
   pretendToBeVisual: true,
@@ -252,7 +255,7 @@ async function run() {
   if ((atLoad.getContext ?? 0) > 2) problems.push(`열 때 컨텍스트 ${atLoad.getContext}개`)
   if (logs.some(([k, m]) => k === 'warn' && /2D로/.test(m))) problems.push('3D가 2D로 물러났다(console.warn)')
   failed = problems.length > 0
-  console.log(JSON.stringify({ search, results, totals: counts, events, problems }, null, 1))
+  console.log(JSON.stringify({ page: PAGE || '/', search, results, totals: counts, events, problems }, null, 1))
   const interesting = logs.filter(([k, m]) => k !== 'log' || /gl|3d|space|proto/i.test(m))
   if (interesting.length) console.log('console:', JSON.stringify(interesting.slice(0, 30), null, 1))
   window.close()

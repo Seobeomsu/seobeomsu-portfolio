@@ -1,15 +1,26 @@
 /**
- * 시안 A(살아 있는 카드) 켜기 스위치. 주소에 ?proto=live(또는 both)가 있을 때만 카드 안 맛보기가 보인다.
- * 같은 빌드에서 켠 화면과 끈 화면을 비교하기 위한 것이다. 서버·정적 HTML에서는 언제나 꺼져 있다.
- * 스위치 읽기는 lib/protoFlags.ts.
+ * 시안 A(살아 있는 카드) 켜기 스위치. 3D 모드가 live·both 일 때만 카드 안 맛보기가 보인다
+ * (빌드 기본값 NEXT_PUBLIC_3D_MODE, 미리보기에서는 ?proto=live 로 덮어씀). 서버·정적 HTML에서는 언제나 꺼져 있다.
+ * 설정 읽기는 lib/protoFlags.ts.
  */
+import type { Locale } from '@/lib/content'
 import { readProtoFlags } from '@/lib/protoFlags'
+
+/**
+ * 맛보기를 보여 줄 언어. 맛보기 안의 글(별 이름·안내·단추)이 아직 한국어뿐이라 영어판(/en/)에서는 끈다.
+ * 영어 맛보기 글을 만들면 여기에 'en'을 더한다.
+ */
+export const LIVE_DEMO_LOCALES: readonly Locale[] = ['ko']
+
+export function liveDemosIn(locale: Locale): boolean {
+  return LIVE_DEMO_LOCALES.includes(locale)
+}
 
 export function readLiveProto(): boolean {
   return readProtoFlags().live
 }
 
-/** 별도리 끌기 별지도(?proto=live,starmap). 꺼져 있으면 단계 도식만. */
+/** 별도리 끌기 별지도(시안 A의 기본). ?proto=live,steps 면 단계 도식. */
 export function readStarMapProto(): boolean {
   return readProtoFlags().starmap
 }

@@ -57,7 +57,7 @@ export const easeInOut = (t: number) => {
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2
 }
 
-/** ?proto=space(또는 both) 일 때만 시안을 켠다. ?no3d 가 같이 있으면 끈다. */
+/** 3D 모드가 space·both 일 때만 시안을 켠다(NEXT_PUBLIC_3D_MODE / ?proto=). ?no3d 가 같이 있으면 끈다. */
 export function spaceProtoEnabled(search: string): boolean {
   return parseProtoFlags(search).space
 }

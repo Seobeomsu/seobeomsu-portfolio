@@ -6,6 +6,7 @@ import Projects from '@/components/sections/Projects'
 import { FarmDemo, StarMapDemo } from '@/components/ui/LiveDemos'
 import { projects } from '@/data/projects'
 import { DEMO_TICK_MS, FARM_TICK_MS, LIVE_DEMOS } from '@/lib/liveProto'
+import { LocaleProvider } from '@/lib/locale'
 
 const byId = (id: string) => projects.find((p) => p.id === id)!
 
@@ -29,10 +30,23 @@ const openDemo = (id: string, label = '미리 해보기') => {
   return screen.getByRole('group', { name: `${p.title} ${label}` })
 }
 
-describe('?proto=live 가 없으면', () => {
+describe('?proto=live 가 없으면 (빌드 기본 gallery)', () => {
   it('지금 사이트와 같다 (맛보기 단추 없음)', () => {
     render(<Projects />)
     expect(screen.queryByRole('button', { name: /미리 해보기|구조 보기|비교해 보기/ })).toBeNull()
+  })
+})
+
+describe('영어판(/en/)', () => {
+  it('맛보기 글이 한국어뿐이라 ?proto=live 여도 맛보기 단추 없이 보통 카드', () => {
+    window.history.replaceState({}, '', '/en/?proto=live')
+    render(
+      <LocaleProvider locale="en">
+        <Projects />
+      </LocaleProvider>,
+    )
+    expect(screen.queryByRole('button', { name: /미리 해보기|구조 보기|비교해 보기|카드로/ })).toBeNull()
+    expect(screen.getAllByRole('button', { name: /Details$|details/i }).length).toBeGreaterThan(0)
   })
 })
 
@@ -98,10 +112,11 @@ describe('?proto=live 일 때 (2D 그리드)', () => {
     expect(within(demo).getByText(/총액을 숫자로/)).toBeInTheDocument()
   })
 
-  it('별도리(기본 ?proto=live): 끌기 별지도 대신 단계 도식 — 다음 단추로 시나리오를 넘긴다', () => {
+  it('별도리(?proto=live,steps): 끌기 별지도 대신 단계 도식 — 다음 단추로 시나리오를 넘긴다', () => {
+    window.history.replaceState({}, '', '/?proto=live,steps')
     render(<Projects />)
     const demo = openDemo('byeoldori')
-    // 알려진 멈춤 문제 때문에 별지도(role=application)는 나오지 않는다
+    // steps면 별지도(role=application)는 나오지 않는다
     expect(within(demo).queryByRole('application')).toBeNull()
     expect(within(demo).getByRole('img', { name: /북두칠성 도식/ })).toBeInTheDocument()
     expect(within(demo).getByText('1 / 6')).toBeInTheDocument()
@@ -115,8 +130,7 @@ describe('?proto=live 일 때 (2D 그리드)', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('별도리(?proto=live,starmap): 별지도에서 별을 누르면 이름이 보이고, 다음 단추로 단계를 넘긴다', () => {
-    window.history.replaceState({}, '', '/?proto=live,starmap')
+  it('별도리(기본 ?proto=live): 끌기 별지도 — 별을 누르면 이름이 보이고, 다음 단추로 단계를 넘긴다', () => {
     const p = byId('byeoldori')
     render(<Projects />)
     const demo = openDemo('byeoldori')

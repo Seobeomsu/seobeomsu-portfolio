@@ -1,32 +1,64 @@
-import { parseProtoFlags, readProtoFlags } from '@/lib/protoFlags'
+import { BUILD_3D_MODE, parseProtoFlags, parseThreeDMode, readProtoFlags } from '@/lib/protoFlags'
 
-describe('시안 스위치 (?proto=)', () => {
+const F = (gallery: boolean, live: boolean, space: boolean, starmap = live) => ({ gallery, live, space, starmap })
+
+describe('3D 모드 (NEXT_PUBLIC_3D_MODE · ?proto=)', () => {
   afterEach(() => window.history.replaceState({}, '', '/'))
 
-  it('live / space / both', () => {
-    expect(parseProtoFlags('')).toEqual({ live: false, space: false, starmap: false })
-    expect(parseProtoFlags('?proto=live')).toEqual({ live: true, space: false, starmap: false })
-    expect(parseProtoFlags('?proto=space')).toEqual({ live: false, space: true, starmap: false })
-    expect(parseProtoFlags('?proto=both')).toEqual({ live: true, space: true, starmap: false })
+  it('빌드 기본값: 환경변수가 없으면 gallery(지금 회랑만)', () => {
+    expect(BUILD_3D_MODE).toBe('gallery')
+    expect(parseProtoFlags('')).toEqual(F(true, false, false))
   })
 
-  it('별지도는 starmap을 따로 붙여야 하고, 시안 A가 켜져 있을 때만', () => {
-    expect(parseProtoFlags('?proto=live,starmap').starmap).toBe(true)
-    expect(parseProtoFlags('?proto=both,starmap')).toEqual({ live: true, space: true, starmap: true })
-    expect(parseProtoFlags('?proto=starmap')).toEqual({ live: false, space: false, starmap: false })
-    expect(parseProtoFlags('?proto=space,starmap').starmap).toBe(false)
+  it('모드 이름 읽기: 대소문자·빈칸 무시, 모르는 값은 null', () => {
+    expect(parseThreeDMode(' Both ')).toBe('both')
+    expect(parseThreeDMode('OFF')).toBe('off')
+    expect(parseThreeDMode('')).toBeNull()
+    expect(parseThreeDMode(undefined)).toBeNull()
+    expect(parseThreeDMode('3d')).toBeNull()
+  })
+
+  it.each([
+    ['gallery', F(true, false, false)],
+    ['live', F(true, true, false)],
+    ['space', F(true, false, true)],
+    ['both', F(true, true, true)],
+    ['off', F(false, false, false)],
+  ] as const)('빌드 모드 %s (주소에 ?proto= 없음)', (mode, flags) => {
+    expect(parseProtoFlags('', mode)).toEqual(flags)
+    expect(parseProtoFlags('?ref=x', mode)).toEqual(flags)
+  })
+
+  it('?proto= 가 빌드 모드를 덮어쓴다 (미리보기)', () => {
+    expect(parseProtoFlags('?proto=live')).toEqual(F(true, true, false))
+    expect(parseProtoFlags('?proto=space')).toEqual(F(true, false, true))
+    expect(parseProtoFlags('?proto=both')).toEqual(F(true, true, true))
+    expect(parseProtoFlags('?proto=live,space')).toEqual(F(true, true, true))
+    expect(parseProtoFlags('?proto=gallery', 'both')).toEqual(F(true, false, false))
+    expect(parseProtoFlags('?proto=off', 'both')).toEqual(F(false, false, false))
+    expect(parseProtoFlags('?proto=live', 'off')).toEqual(F(true, true, false))
     // 주소창에서 쉼표가 %2C로 바뀌어도, proto를 두 번 써도 같다
-    expect(parseProtoFlags('?proto=live%2Cstarmap').starmap).toBe(true)
-    expect(parseProtoFlags('?proto=live&proto=starmap').starmap).toBe(true)
+    expect(parseProtoFlags('?proto=live%2Cspace')).toEqual(F(true, true, true))
+    expect(parseProtoFlags('?proto=live&proto=space')).toEqual(F(true, true, true))
   })
 
-  it('?no3d 는 3D 시안(B)만 끈다', () => {
-    expect(parseProtoFlags('?proto=both&no3d')).toEqual({ live: true, space: false, starmap: false })
+  it('모르는 ?proto= 값만 있으면 빌드 모드 그대로, 대소문자·빈칸 무시', () => {
+    expect(parseProtoFlags('?proto=other', 'space')).toEqual(F(true, false, true))
+    expect(parseProtoFlags('?proto= Live , Space ')).toEqual(F(true, true, true))
   })
 
-  it('모르는 값·대소문자·빈칸', () => {
-    expect(parseProtoFlags('?proto=other')).toEqual({ live: false, space: false, starmap: false })
-    expect(parseProtoFlags('?proto= Live , StarMap ').starmap).toBe(true)
+  it('?no3d 는 언제나 3D(회랑·시안 B)를 끈다 — 시안 A 맛보기는 2D 카드에 남는다', () => {
+    expect(parseProtoFlags('?no3d')).toEqual(F(false, false, false))
+    expect(parseProtoFlags('?proto=both&no3d')).toEqual(F(false, true, false))
+    expect(parseProtoFlags('?no3d', 'both')).toEqual(F(false, true, false))
+  })
+
+  it('별도리 맛보기는 끌기 별지도가 기본, ?proto=…,steps 면 단계 도식', () => {
+    expect(parseProtoFlags('?proto=live').starmap).toBe(true)
+    expect(parseProtoFlags('', 'both').starmap).toBe(true)
+    expect(parseProtoFlags('?proto=live,steps').starmap).toBe(false)
+    expect(parseProtoFlags('?proto=steps', 'live')).toEqual(F(true, true, false, false))
+    expect(parseProtoFlags('?proto=space').starmap).toBe(false)
   })
 
   it('브라우저 주소에서 읽고, 같은 주소면 같은 객체', () => {

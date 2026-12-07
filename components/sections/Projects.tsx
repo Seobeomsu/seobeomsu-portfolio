@@ -9,7 +9,8 @@ import SectionHeader from '@/components/ui/SectionHeader'
 import ProjectCardBody, { cardFrameClass } from '@/components/ui/ProjectCardBody'
 import ProjectsGallery3D from '@/components/sections/ProjectsGallery3D'
 import LiveCardBody from '@/components/ui/LiveCardBody'
-import { liveDemoKind, readLiveProto } from '@/lib/liveProto'
+import { liveDemoKind, liveDemosIn, readLiveProto } from '@/lib/liveProto'
+import { readProtoFlags } from '@/lib/protoFlags'
 import {
   prefersReducedMotion,
   readViewPreference,
@@ -24,11 +25,14 @@ const REDUCE_Q = '(prefers-reduced-motion: reduce)'
 const WIDE_Q = '(min-width: 768px) and (min-height: 500px)'
 const noopSubscribe = () => () => {}
 const serverFalse = () => false
-/** ?no3d 를 붙이면 지원하지 않는 브라우저와 똑같이 2D만 보인다(확인용). 감지는 한 번만 한다. */
+/**
+ * 3D 회랑을 써도 되는지. 3D 모드(NEXT_PUBLIC_3D_MODE / ?proto=)가 off이거나 ?no3d 면
+ * 지원하지 않는 브라우저와 똑같이 2D만 보인다(lib/protoFlags.ts). 감지는 한 번만 한다.
+ */
 let canUse3dCache: boolean | null = null
 const canUse3dHere = () => {
   if (canUse3dCache === null) {
-    canUse3dCache = !new URLSearchParams(window.location.search).has('no3d') && supportsHtmlInCanvas()
+    canUse3dCache = readProtoFlags().gallery && supportsHtmlInCanvas()
   }
   return canUse3dCache
 }
@@ -67,7 +71,7 @@ class Gallery3DBoundary extends Component<{ onError: (reason: string) => void; c
 /** detailIds: 상세 페이지가 공개된 프로젝트 id (서버 쪽 app/page.tsx가 넘긴다 — 상세 문안을 클라이언트 번들에 싣지 않으려고) */
 export default function Projects({ detailIds = [] }: { detailIds?: string[] }) {
   const [selected, setSelected] = useState<Project | null>(null)
-  const { ui, projects } = useContent()
+  const { locale, ui, projects } = useContent()
   const t = ui.projects
   const hrefFor = (id: string) => (detailIds.includes(id) ? detailPath(id) : undefined)
   const ref = useRef(null)
@@ -78,9 +82,11 @@ export default function Projects({ detailIds = [] }: { detailIds?: string[] }) {
   const reducedMotion = useSyncExternalStore(subscribeMedia(REDUCE_Q), prefersReducedMotion, serverFalse)
   const wide = useSyncExternalStore(subscribeMedia(WIDE_Q), isWide, serverFalse)
   const storedView = useSyncExternalStore(noopSubscribe, readViewPreference, serverNull)
-  // 시안 A(살아 있는 카드): ?proto=live(또는 both) 일 때만. 정적 HTML·서버 스냅샷에서는 꺼져 있다.
+  // 시안 A(살아 있는 카드): 3D 모드가 live·both 일 때만(NEXT_PUBLIC_3D_MODE / ?proto=). 정적 HTML·서버 스냅샷에서는 꺼져 있다.
   // 휴대폰(<768)·지원하지 않는 브라우저에서는 아래 2D 그리드 카드 안에서 같은 맛보기가 열린다.
-  const live = useSyncExternalStore(noopSubscribe, readLiveProto, serverFalse)
+  // 맛보기 글은 아직 한국어뿐이라 영어판(/en/)에서는 맛보기 없이 보통 카드로 둔다(liveDemosIn).
+  const liveMode = useSyncExternalStore(noopSubscribe, readLiveProto, serverFalse)
+  const live = liveMode && liveDemosIn(locale)
   const [gridDemo, setGridDemo] = useState<string | null>(null)
   const [chosen, setChosen] = useState<View | null>(null)
   const [failed, setFailed] = useState(false)

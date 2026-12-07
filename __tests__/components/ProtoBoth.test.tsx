@@ -132,7 +132,8 @@ describe('?proto=both, 휴대폰 폭(<768)', () => {
     const byeoldori = projects.find((p) => p.id === 'byeoldori')!
     fireEvent.click(screen.getByRole('button', { name: `${byeoldori.title} 미리 해보기` }))
     const star = screen.getByRole('group', { name: `${byeoldori.title} 미리 해보기` })
-    expect(within(star).queryByRole('application')).toBeNull() // 기본은 단계 도식
-    expect(within(star).getByRole('img', { name: /북두칠성 도식/ })).toBeInTheDocument()
+    // 기본은 끌기 별지도(fix/starmap-freeze 이후) — 조작은 바깥 div(role=application), svg는 aria-hidden 그림
+    const map = within(star).getByRole('application')
+    expect(map.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
   })
 })
