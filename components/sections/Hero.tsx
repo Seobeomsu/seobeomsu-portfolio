@@ -119,9 +119,9 @@ export default function Hero() {
           <span className="reveal block" style={{ ['--d' as string]: '0.26s' }}>
             구조로{' '}
             <span className="relative whitespace-nowrap text-signal">
-              <span className="text-signal/40 font-mono font-normal">[</span>
+              <span className="text-signal/60 font-mono font-normal">[</span>
               해결
-              <span className="text-signal/40 font-mono font-normal">]</span>
+              <span className="text-signal/60 font-mono font-normal">]</span>
             </span>
             합니다
             <span className="cursor-blink text-signal font-normal ml-1">▊</span>
@@ -160,7 +160,7 @@ export default function Hero() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-line-2 border border-line-2 rounded-md overflow-hidden">
             {METRICS.map((m) => (
               <div key={m.label} className="group relative bg-ink-2 p-5 transition-colors hover:bg-[#0f1621]">
-                <span className="absolute top-2 right-2 font-mono text-[9px] tracking-wider text-muted/70">{m.ctx}</span>
+                <span className="absolute top-2 right-2 font-mono text-[9px] tracking-wider text-muted">{m.ctx}</span>
                 <div className="font-mono font-semibold text-amber leading-none text-[clamp(2rem,4.5vw,2.9rem)] tabular-nums">
                   <span className="text-amber/50 text-[0.7em]">{m.prefix}</span>
                   <CountUp target={m.value} />
