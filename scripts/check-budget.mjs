@@ -40,12 +40,16 @@ const MEASURED = {
   homeJs: 811_515, // 792.5 KB (gzip 242 KB), 청크 8개 — fix/3d-quality
   html: 71_193, // out/en/index.html 69.5 KB — release/candidate
   initialJs: 764_288, // 746.4 KB (gzip 227.5 KB), 청크 12개 — feat/perf-tiers-theme
+  // 미리보기 빌드(NEXT_PUBLIC_SHOW_DRAFTS=1)의 상세 페이지만: 초안 본문('한눈에'·TODO 표시, feat/detail-polish)이
+  // HTML과 RSC 데이터에 두 번 들어가 72~99 KB. 배포 빌드에서는 빠져 ~20 KB이고 미리보기는 배포되지 않으므로 html 예산과 따로 본다.
+  previewDetailHtml: 101_419, // out/projects/byeoldori/index.html 99.0 KB — release/candidate-2 미리보기 빌드
 }
 const HEADROOM = 1.15
 const BUDGET = {
   homeJs: Math.round(MEASURED.homeJs * HEADROOM),
   html: Math.round(MEASURED.html * HEADROOM),
   initialJs: Math.round(MEASURED.initialJs * HEADROOM),
+  previewDetailHtml: Math.round(MEASURED.previewDetailHtml * HEADROOM),
   image: 300 * KB,
 }
 
@@ -205,10 +209,14 @@ function main() {
 
   const htmlFiles = files.filter((f) => f.endsWith('.html'))
   console.log(`\n정적 HTML (${htmlFiles.length}개) / 예산 ${fmt(BUDGET.html)} (파일당)`)
+  const preview = process.env.NEXT_PUBLIC_SHOW_DRAFTS === '1'
+  if (preview) console.log(`  (미리보기 빌드: 상세 페이지 projects/*/index.html 은 예산 ${fmt(BUDGET.previewDetailHtml)})`)
   for (const f of htmlFiles) {
     const buf = fs.readFileSync(f)
-    console.log(`  ${fmt(buf.length).padStart(10)}  gz ${fmt(gzip(buf)).padStart(9)}  ${path.relative(OUT, f).replace(/\\/g, '/')}`)
-    if (buf.length > BUDGET.html) failures.push(`HTML ${path.relative(OUT, f)} ${fmt(buf.length)} > 예산 ${fmt(BUDGET.html)}`)
+    const rel = path.relative(OUT, f).replace(/\\/g, '/')
+    const limit = preview && /^projects\/[^/]+\/index\.html$/.test(rel) ? BUDGET.previewDetailHtml : BUDGET.html
+    console.log(`  ${fmt(buf.length).padStart(10)}  gz ${fmt(gzip(buf)).padStart(9)}  ${rel}`)
+    if (buf.length > limit) failures.push(`HTML ${rel} ${fmt(buf.length)} > 예산 ${fmt(limit)}`)
   }
 
   if (failures.length) {
