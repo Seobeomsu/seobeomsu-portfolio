@@ -53,7 +53,7 @@ export function FarmerQaGate() {
       <Arrow d={d} x1={240} y1={262} x2={265} y2={300} />
       <Box x={10} y={302} w={165} h={56} label="통과" sub={['머지 진행']} />
       <Box x={185} y={302} w={165} h={56} label="실패" sub={['종료 코드 1 · 잘라 낸 보고서']} tone="amber" />
-      <Note x={180} y={392} anchor="middle">CI가 아니라 머지 전에 돌리는 로컬 게이트</Note>
+      <Note x={180} y={392} anchor="middle">CI가 아니라 로컬에서 돌리는 점검</Note>
     </Diagram>
   )
 }
