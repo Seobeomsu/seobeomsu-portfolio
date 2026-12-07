@@ -21,6 +21,12 @@ const d = hasBuild ? describe : describe.skip
 
 const SITE = 'https://seobeomsu.github.io/seobeomsu-portfolio'
 
+/**
+ * 영어판 공개 여부 — 빌드와 같은 환경변수로 돌린다(draft와 같은 방식).
+ * 기본 빌드는 `npm run test:build`, 영어판 공개 빌드는 `NEXT_PUBLIC_ENABLE_EN=1 npm run test:build`.
+ */
+const EN_PUBLIC = process.env.NEXT_PUBLIC_ENABLE_EN === '1'
+
 /** HTML 엔티티를 대충 풀어 제목 비교용 텍스트로 만든다 */
 function decode(html: string) {
   return html
@@ -77,15 +83,65 @@ d.each(pages)('정적 내보내기 ($name)', ({ file, lang, h1, shown, all, othe
     expect(html).toContain('/seobeomsu-portfolio/_next/')
   })
 
-  it('hreflang 대체 주소(ko·en·x-default)가 있다', () => {
-    expect(html).toMatch(new RegExp(`<link[^>]*rel="alternate"[^>]*hrefLang="ko"[^>]*href="${SITE}/"`, 'i'))
-    expect(html).toMatch(new RegExp(`<link[^>]*rel="alternate"[^>]*hrefLang="en"[^>]*href="${SITE}/en/"`, 'i'))
-    expect(html).toMatch(new RegExp(`<link[^>]*rel="alternate"[^>]*hrefLang="x-default"[^>]*href="${SITE}/"`, 'i'))
-  })
+  if (EN_PUBLIC) {
+    it('[영어판 공개] hreflang 대체 주소(ko·en·x-default)가 있다', () => {
+      expect(html).toMatch(new RegExp(`<link[^>]*rel="alternate"[^>]*hrefLang="ko"[^>]*href="${SITE}/"`, 'i'))
+      expect(html).toMatch(new RegExp(`<link[^>]*rel="alternate"[^>]*hrefLang="en"[^>]*href="${SITE}/en/"`, 'i'))
+      expect(html).toMatch(new RegExp(`<link[^>]*rel="alternate"[^>]*hrefLang="x-default"[^>]*href="${SITE}/"`, 'i'))
+    })
 
-  it('언어 전환 링크가 basePath를 포함한다', () => {
-    expect(html).toMatch(/<a[^>]*href="\/seobeomsu-portfolio\/"[^>]*>KO<\/a>/)
-    expect(html).toMatch(/<a[^>]*href="\/seobeomsu-portfolio\/en\/"[^>]*>EN<\/a>/)
+    it('[영어판 공개] 언어 전환 링크가 basePath를 포함한다', () => {
+      expect(html).toMatch(/<a[^>]*href="\/seobeomsu-portfolio\/"[^>]*>KO<\/a>/)
+      expect(html).toMatch(/<a[^>]*href="\/seobeomsu-portfolio\/en\/"[^>]*>EN<\/a>/)
+    })
+
+    it('[영어판 공개] 색인을 막지 않는다', () => {
+      expect(html).not.toMatch(/<meta name="robots" content="noindex/)
+    })
+  } else {
+    it('[영어판 비공개] hreflang 대체 주소를 내지 않는다', () => {
+      expect(html).not.toMatch(/<link[^>]*rel="alternate"[^>]*hrefLang=/i)
+    })
+
+    if (lang === 'ko') {
+      it('[영어판 비공개] 한국어 홈에는 언어 전환도 /en/ 링크도 없다', () => {
+        expect(html).not.toContain('href="/seobeomsu-portfolio/en/"')
+        expect(html).not.toMatch(/>EN<\/a>/)
+      })
+    } else {
+      it('[영어판 비공개] 영어 홈은 noindex이고, 한국어로 돌아가는 링크는 basePath를 포함한다', () => {
+        expect(html).toMatch(/<meta name="robots" content="noindex/)
+        expect(html).toMatch(/<a[^>]*href="\/seobeomsu-portfolio\/"[^>]*>KO<\/a>/)
+      })
+    }
+  }
+
+  it('화면에 DRAFT 표시가 없다', () => {
+    const body = html.slice(html.search(/<body[\s>]/))
+    const visible = body.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ')
+    expect(visible).not.toMatch(/\bDRAFT\b/)
+  })
+})
+
+;(EN_PUBLIC ? describe.skip : d)('[영어판 비공개] 한국어 쪽 정적 HTML 어디에도 /en/ 링크가 없다', () => {
+  const out = path.join(process.cwd(), 'out')
+  /** out/ 아래 .html 중 en/ 밖의 것 */
+  function koHtmlFiles(dir = out): string[] {
+    return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const p = path.join(dir, e.name)
+      if (e.isDirectory()) return p === path.join(out, 'en') || e.name === '_next' ? [] : koHtmlFiles(p)
+      return e.name.endsWith('.html') ? [p] : []
+    })
+  }
+
+  it('홈·이력서·상세·404', () => {
+    const files = koHtmlFiles()
+    expect(files.length).toBeGreaterThan(2)
+    for (const f of files) {
+      const file = path.relative(out, f)
+      const linked = fs.readFileSync(f, 'utf8').includes('href="/seobeomsu-portfolio/en/"')
+      expect({ file, linked }).toEqual({ file, linked: false })
+    }
   })
 })
 
@@ -94,7 +150,9 @@ d('404 (out/404.html, app/global-not-found.tsx)', () => {
     const html = decode(fs.readFileSync(path.join(process.cwd(), 'out', '404.html'), 'utf8'))
     expect(html).toMatch(/<html[^>]*\slang="ko"/)
     expect(html).toContain('/seobeomsu-portfolio/_next/')
-    expect(html).toMatch(/<a[^>]*href="\/seobeomsu-portfolio\/en\/"/)
+    // English 링크는 영어판 공개 빌드에서만
+    if (EN_PUBLIC) expect(html).toMatch(/<a[^>]*href="\/seobeomsu-portfolio\/en\/"/)
+    else expect(html).not.toContain('/seobeomsu-portfolio/en/')
   })
 })
 
@@ -162,7 +220,9 @@ d('SEO · 공유 미리보기 (out/)', () => {
   it('sitemap.xml과 robots.txt가 배포 주소를 가리킨다', () => {
     const sitemap = fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8')
     expect(sitemap).toContain(`<loc>${SITE}</loc>`)
-    expect(sitemap).toContain(`<loc>${SITE}en/</loc>`)
+    // 영어판은 공개 빌드(NEXT_PUBLIC_ENABLE_EN=1)에서만 사이트맵에 들어간다
+    if (EN_PUBLIC) expect(sitemap).toContain(`<loc>${SITE}en/</loc>`)
+    else expect(sitemap).not.toContain(`${SITE}en/`)
     expect(sitemap).toContain(`<loc>${SITE}resume/</loc>`)
     const robots = fs.readFileSync(path.join(out, 'robots.txt'), 'utf8')
     expect(robots).toContain(`Sitemap: ${SITE}sitemap.xml`)

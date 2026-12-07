@@ -20,6 +20,23 @@ npm run smoke:bundle -- "?proto=both"   # 빌드 결과를 jsdom에서 열어 3D
 - `?no3d`를 붙이면 지원하지 않는 브라우저와 똑같이 2D만 나온다. 예: `http://localhost:3000/?no3d#projects`
 - `NEXT_PUBLIC_SHOW_DRAFTS=1 npm run build`로 미리보기 빌드를 만들면 `draft: true` 항목도 들어간다. 배포 빌드에서는 빠진다.
 
+## 영어판 공개 설정 (`NEXT_PUBLIC_ENABLE_EN`)
+
+영어판(`/en/`, `data/en/*`)은 사용자 검토 전이라 **기본은 비공개**다. 빌드 때 정한다(코드: `lib/site.ts`의 `enEnabled()`).
+
+| | 기본 (비우거나 `1`이 아닌 값) | `NEXT_PUBLIC_ENABLE_EN=1` |
+|---|---|---|
+| `/en/` 페이지 | 만들어지지만 `noindex` | 색인 허용 |
+| 링크 | 어디에도 없음 (한국어 페이지의 KO/EN 전환·404의 English 숨김. 영어 페이지 안의 KO 링크는 남음) | 언어 전환이 보임 |
+| `sitemap.xml` | `/`·`/resume/`만 | `/en/` 포함 |
+| hreflang | 내지 않음 (언어가 하나라 canonical만) | ko·en·x-default(한국어) |
+
+```bash
+NEXT_PUBLIC_ENABLE_EN=1 npm run build && NEXT_PUBLIC_ENABLE_EN=1 npm run test:build   # 공개 빌드와 그 점검
+```
+
+검토를 마치고 공개하려면 `.github/workflows/deploy.yml`의 빌드 단계에 `env: NEXT_PUBLIC_ENABLE_EN: '1'`을 넣는다.
+
 ## 3D 보기 설정 (`NEXT_PUBLIC_3D_MODE`)
 
 빌드 때 한 번 정한다(정적 내보내기라 배포 뒤에는 바뀌지 않는다). 한국어 `/`와 영어 `/en/`이 같은 값을 쓴다.

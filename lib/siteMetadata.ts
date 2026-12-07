@@ -10,6 +10,7 @@ import {
   SITE_TITLE,
   SITE_URL,
   BASE_PATH,
+  enEnabled,
 } from '@/lib/site'
 
 /**
@@ -49,7 +50,7 @@ const TEXT: Record<Locale, LocaleText> = {
     siteName: `${PERSON_NAME} 포트폴리오`,
     keywords: SITE_KEYWORDS,
   },
-  // DRAFT — English metadata, not reviewed by the site owner yet. Facts must match the Korean text.
+  // English metadata, not reviewed by the site owner yet (published only with NEXT_PUBLIC_ENABLE_EN=1). Facts must match the Korean text.
   en: {
     name: 'Beomsu Seo',
     jobTitle: 'Backend Developer',
@@ -67,9 +68,11 @@ const TEXT: Record<Locale, LocaleText> = {
 /**
  * 언어별 페이지 메타데이터 (app/(ko)/layout.tsx, app/(en)/layout.tsx).
  * - metadataBase는 origin만: 파일 규칙 이미지(app/opengraph-image.png 등)에 Next가 basePath를 스스로 붙인다 (lib/site.ts 참고).
- * - canonical·hreflang·og:url은 basePath가 들어간 절대 주소. 두 페이지가 서로를 hreflang으로 가리킨다(기본은 한국어).
+ * - canonical·hreflang·og:url은 basePath가 들어간 절대 주소.
+ * - 영어판 공개(enableEn, NEXT_PUBLIC_ENABLE_EN=1): 두 페이지가 서로를 hreflang으로 가리킨다(x-default는 한국어).
+ * - 비공개(기본): 언어가 하나뿐이라 hreflang·og:locale:alternate를 내지 않고, /en/ 은 noindex.
  */
-export function siteMetadata(locale: Locale): Metadata {
+export function siteMetadata(locale: Locale, enableEn: boolean = enEnabled()): Metadata {
   const t = TEXT[locale]
   const other: Locale = locale === 'ko' ? 'en' : 'ko'
   return {
@@ -79,14 +82,17 @@ export function siteMetadata(locale: Locale): Metadata {
     keywords: t.keywords,
     authors: [{ name: t.name, url: GITHUB_URL }],
     creator: t.name,
-    alternates: {
-      canonical: PAGE_URL[locale],
-      languages: {
-        ko: PAGE_URL.ko,
-        en: PAGE_URL.en,
-        'x-default': PAGE_URL.ko,
-      },
-    },
+    alternates: enableEn
+      ? {
+          canonical: PAGE_URL[locale],
+          languages: {
+            ko: PAGE_URL.ko,
+            en: PAGE_URL.en,
+            'x-default': PAGE_URL.ko,
+          },
+        }
+      : { canonical: PAGE_URL[locale] },
+    ...(!enableEn && locale !== 'ko' ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       type: 'website',
       siteName: t.siteName,
@@ -94,7 +100,7 @@ export function siteMetadata(locale: Locale): Metadata {
       description: t.ogDescription,
       url: PAGE_URL[locale],
       locale: t.ogLocale,
-      alternateLocale: TEXT[other].ogLocale,
+      ...(enableEn ? { alternateLocale: TEXT[other].ogLocale } : {}),
       images: [{ url: OG_IMAGE_PATH, width: 1200, height: 630, alt: t.imageAlt, type: 'image/png' }],
     },
     twitter: {

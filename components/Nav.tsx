@@ -3,10 +3,13 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { LOCALES, LOCALE_HOME } from '@/lib/content'
 import { useContent } from '@/lib/locale'
+import { enEnabled } from '@/lib/site'
 
 export default function Nav() {
   const [scrolled, setScrolled] = useState(false)
   const { locale, ui } = useContent()
+  // 영어판 비공개 빌드(기본)에서는 한국어 페이지에 언어 전환을 두지 않는다 — /en/ 으로 가는 링크가 없게
+  const showLanguageSwitch = locale !== 'ko' || enEnabled()
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20)
@@ -37,22 +40,24 @@ export default function Nav() {
 
       <div className="flex items-center gap-3 font-mono text-[12.5px]">
         {/* 언어 전환: /(한국어) ↔ /en/(영어). root layout이 달라 이동하면 페이지를 새로 불러온다 */}
-        <div role="group" aria-label={ui.nav.languageLabel} className="flex border border-line-2 rounded-sm overflow-hidden text-[11px]">
-          {LOCALES.map((l) => (
-            <Link
-              key={l}
-              href={LOCALE_HOME[l]}
-              hrefLang={l}
-              lang={l}
-              aria-current={l === locale ? 'page' : undefined}
-              className={`px-2 py-1 transition-colors ${
-                l === locale ? 'bg-signal/15 text-signal' : 'text-fg-dim hover:text-signal'
-              }`}
-            >
-              {l.toUpperCase()}
-            </Link>
-          ))}
-        </div>
+        {showLanguageSwitch && (
+          <div role="group" aria-label={ui.nav.languageLabel} className="flex border border-line-2 rounded-sm overflow-hidden text-[11px]">
+            {LOCALES.map((l) => (
+              <Link
+                key={l}
+                href={LOCALE_HOME[l]}
+                hrefLang={l}
+                lang={l}
+                aria-current={l === locale ? 'page' : undefined}
+                className={`px-2 py-1 transition-colors ${
+                  l === locale ? 'bg-signal/15 text-signal' : 'text-fg-dim hover:text-signal'
+                }`}
+              >
+                {l.toUpperCase()}
+              </Link>
+            ))}
+          </div>
+        )}
         <a
           href="https://github.com/Seobeomsu"
           target="_blank"

@@ -85,7 +85,7 @@ export const uiEn: UiStrings = {
   },
   card: {
     typeLabel: { graduation: 'Capstone · team', team: 'Team project', personal: 'Personal project' },
-    draftBadge: 'Draft · needs review',
+    draftBadge: 'Pending review',
     newWindow: '(opens in new tab)',
     detailLabel: (title) => `Details for ${title}`,
     detail: 'Details',

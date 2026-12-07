@@ -13,6 +13,17 @@ export const BASE_PATH = '/seobeomsu-portfolio'
 export const SITE_URL = `${SITE_ORIGIN}${BASE_PATH}/`
 export const RESUME_URL = `${SITE_URL}resume/`
 
+/**
+ * 영어판(/en/)을 공개할지. 빌드 때 `NEXT_PUBLIC_ENABLE_EN=1`일 때만 켠다(기본은 끔).
+ * - 꺼짐: /en/ 페이지는 정적 내보내기로 만들어지지만 noindex이고, 어디에서도 링크하지 않는다
+ *   (한국어 페이지의 KO/EN 전환·404의 English 링크 숨김), sitemap.xml에서 빠지고, hreflang 대체 주소도 내지 않는다.
+ * - 켜짐: 두 언어가 서로를 hreflang으로 가리키고, 언어 전환이 보인다.
+ * 함수로 두는 이유: 테스트에서 process.env를 바꿔 두 경우를 모두 보려고. NEXT_PUBLIC_ 값은 빌드 때 번들에 글자 그대로 박힌다.
+ */
+export function enEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_ENABLE_EN === '1'
+}
+
 export const GITHUB_URL = 'https://github.com/Seobeomsu'
 
 export const PERSON_NAME = '서범수'

@@ -29,7 +29,28 @@ beforeAll(() => {
 })
 
 describe('언어 전환 (Nav)', () => {
-  it('한국어 페이지: KO가 현재 페이지이고 EN은 /en/ 으로 간다', () => {
+  const saved = process.env.NEXT_PUBLIC_ENABLE_EN
+  afterEach(() => {
+    if (saved === undefined) delete process.env.NEXT_PUBLIC_ENABLE_EN
+    else process.env.NEXT_PUBLIC_ENABLE_EN = saved
+  })
+
+  it('영어판 비공개(기본): 한국어 페이지에는 언어 전환도 /en/ 링크도 없다', () => {
+    delete process.env.NEXT_PUBLIC_ENABLE_EN
+    const { container } = render(<Nav />)
+    expect(screen.queryByRole('group', { name: '언어' })).toBeNull()
+    expect(container.querySelector('a[href^="/en"]')).toBeNull()
+  })
+
+  it('영어판 비공개여도 영어 페이지에서는 KO로 돌아가는 전환이 있다', () => {
+    delete process.env.NEXT_PUBLIC_ENABLE_EN
+    render(<Nav />, { wrapper: En })
+    const group = screen.getByRole('group', { name: 'Language' })
+    expect(within(group).getByRole('link', { name: 'KO' })).toHaveAttribute('href', '/')
+  })
+
+  it('영어판 공개(NEXT_PUBLIC_ENABLE_EN=1) 한국어 페이지: KO가 현재 페이지이고 EN은 /en/ 으로 간다', () => {
+    process.env.NEXT_PUBLIC_ENABLE_EN = '1'
     render(<Nav />)
     const group = screen.getByRole('group', { name: '언어' })
     expect(within(group).getByRole('link', { name: 'KO' })).toHaveAttribute('aria-current', 'page')

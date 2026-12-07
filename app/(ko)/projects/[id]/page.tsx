@@ -96,7 +96,7 @@ export default async function ProjectDetailPage({ params }: Props) {
             </span>
             {detail?.draft && (
               <span className="font-mono text-[10px] tracking-wider text-amber border border-dashed border-amber/60 bg-amber/[0.08] px-2 py-0.5 rounded-sm">
-                DRAFT · 사용자 확인 전 초안
+                임시 · 사용자 확인 전 초안
               </span>
             )}
           </div>

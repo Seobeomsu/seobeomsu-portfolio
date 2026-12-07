@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import RootShell from '@/components/RootShell'
-import { SITE_ORIGIN } from '@/lib/site'
+import { enEnabled, SITE_ORIGIN } from '@/lib/site'
 
 // root layout이 언어별로 둘(app/(ko), app/(en))이라 404(out/404.html)는 여기서 따로 만든다.
 // next.config.ts의 experimental.globalNotFound가 켜져 있어야 쓰인다.
@@ -22,9 +22,12 @@ export default function GlobalNotFound() {
           <Link href="/" hrefLang="ko" className="text-signal border border-signal/30 px-4 py-2 rounded-sm hover:bg-signal/10">
             처음으로
           </Link>
-          <Link href="/en/" hrefLang="en" lang="en" className="text-fg-dim border border-line-2 px-4 py-2 rounded-sm hover:text-signal">
-            English
-          </Link>
+          {/* 영어판은 공개 빌드(NEXT_PUBLIC_ENABLE_EN=1)에서만 링크한다 */}
+          {enEnabled() && (
+            <Link href="/en/" hrefLang="en" lang="en" className="text-fg-dim border border-line-2 px-4 py-2 rounded-sm hover:text-signal">
+              English
+            </Link>
+          )}
         </div>
       </main>
     </RootShell>
