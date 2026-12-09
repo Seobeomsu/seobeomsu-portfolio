@@ -44,7 +44,7 @@ describe('프로젝트 상세 본문 (components/ProjectDetailBody)', () => {
   it('별도리·레일독: 확인되지 않은 주장 옆에 TODO(확인 필요)가 붙는다', () => {
     const { container, unmount } = render(<ProjectDetailBody detail={projectDetails.find((x) => x.id === 'byeoldori')!} />)
     const text = container.textContent ?? ''
-    for (const claim of ['약 20개 제어 API', '22만', '30~80단계', '10만']) expect(text).toContain(claim)
+    for (const claim of ['약 20개 제어 API', '22만', '10만']) expect(text).toContain(claim)
     expect(text).toContain(TODO_LABEL)
     unmount()
     const rd = render(<ProjectDetailBody detail={projectDetails.find((x) => x.id === 'raildock')!} />)

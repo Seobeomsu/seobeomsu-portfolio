@@ -87,7 +87,7 @@ export const projectDetails: ProjectDetail[] = [
   // ───────────────────────────────────────────────────────────────
   // 별도리 — 출처: 공개 저장소 Astronomy-Software/Byeoldori_App·Byeoldori_Server·Byeoldori_Web (기본 브랜치 HEAD, 2026-12-07),
   // byeoldori.com. 팀장·졸업작품은 카드(사용자 제공 이력) 기준.
-  // 카드의 "평균 30~80단계", "약 20개 제어 API", "약 22만 셀", "O(1)"은 저장소에서 그대로 확인되지 않아 여기서는 쓰지 않는다
+  // 카드의 "약 20개 제어 API", "약 22만 셀", "O(1)"은 저장소에서 그대로 확인되지 않아 여기서는 쓰지 않는다
   // → TODO(확인 필요): 사용자에게 근거 확인. 화면에는 해당 단계의 todo로 표시한다.
   // ───────────────────────────────────────────────────────────────
   {
@@ -180,12 +180,11 @@ export const projectDetails: ProjectDetail[] = [
         ],
       },
     ],
-    // 출처: 카드 achievement. "평균 30~80단계"는 저장소에서 확인되지 않아 뺐다 — TODO(확인 필요)
+    // 출처: 카드 achievement. "평균 30~80단계"는 실제 운영 수업 기준(사용자 확인, 2026-12-09: 긴 수업은 그 이상)
     results: [
-      '교육 흐름을 데이터(JSON) 기반으로 처리 — 앱 업데이트 없이 콘텐츠 추가 가능',
+      '평균 30~80단계(긴 수업은 그 이상)의 교육 흐름을 데이터(JSON) 기반으로 처리 — 앱 업데이트 없이 콘텐츠 추가 가능',
       '졸업 후 웹 서비스(byeoldori.com)로 운영 중',
     ],
-    resultsTodo: ["카드의 '평균 30~80단계에 이르는 교육 흐름'은 저장소에서 확인되지 않아 결과에 쓰지 않았습니다. 근거 확인 필요."],
     // 출처: 카드 stacks, Server README·build 설정, App NetworkModule.kt, Web package.json, docker-compose.monitoring.yml
     stack: [
       { area: '앱', items: ['Kotlin', 'Jetpack Compose', 'Retrofit · OkHttp', 'WebView (Stellarium Web)', 'Live2D'] },

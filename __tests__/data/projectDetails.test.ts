@@ -88,7 +88,7 @@ describe('프로젝트 상세 문안 (data/projectDetails.ts)', () => {
   it('확인되지 않은 주장은 TODO 칸에만 있고, 본문에는 "TODO"가 없다', () => {
     const todosOf = (d: ProjectDetail) => [...(d.glanceTodo ?? []), ...(d.resultsTodo ?? []), ...d.design.flatMap((s) => s.todo ?? [])].join(' ')
     const byeoldori = todosOf(projectDetails.find((d) => d.id === 'byeoldori')!)
-    for (const claim of ['약 20개 제어 API', '22만', '30~80단계', '10만']) expect(byeoldori).toContain(claim)
+    for (const claim of ['약 20개 제어 API', '22만', '10만']) expect(byeoldori).toContain(claim)
     const raildock = todosOf(projectDetails.find((d) => d.id === 'raildock')!)
     for (const claim of ['80%', '40%', '최우수상']) expect(raildock).toContain(claim)
     for (const d of projectDetails) {
