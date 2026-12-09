@@ -122,7 +122,7 @@ export function StackChips() {
 export function MetricsHeading() {
   return (
     <>
-      <span className="text-amber">// PROVEN</span>
+      <span className="text-amber">{'// RESULTS'}</span>
       <span>{useContent().ui.hero.provenLabel}</span>
       <span className="flex-1 h-px bg-line-2" />
     </>

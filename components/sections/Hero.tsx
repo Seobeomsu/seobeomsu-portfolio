@@ -118,7 +118,7 @@ function HeroView() {
           <StackChips />
         </div>
 
-        {/* 계측 패널 — 측정된 성과 */}
+        {/* 성과 패널 */}
         <div className="reveal mt-12" style={{ ['--d' as string]: '0.5s' }}>
           <div className="flex items-center gap-3 font-mono text-[11px] text-muted mb-3">
             <MetricsHeading />

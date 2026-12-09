@@ -36,7 +36,7 @@ export const uiEn: UiStrings = {
       { value: 3, prefix: '×', suffix: '', label: 'Post uploads', dir: 'Anonymous posting', ctx: 'CLUB' },
       { value: 40, prefix: '−', suffix: '%', label: 'AI file access latency (est.)', dir: 'Decoupled data access', ctx: 'RAILDOCK' },
     ],
-    provenLabel: 'Measured results',
+    provenLabel: 'Key results',
     ctaProjects: 'View projects',
   },
   about: {

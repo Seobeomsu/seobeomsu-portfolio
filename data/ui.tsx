@@ -116,7 +116,7 @@ export const uiKo: UiStrings = {
       { value: 3, prefix: '×', suffix: '', label: '게시글 업로드', dir: '익명 마스킹 도입', ctx: 'CLUB' },
       { value: 40, prefix: '−', suffix: '%', label: 'AI 파일 접근 지연 (추정)', dir: '데이터 접근 분리', ctx: 'RAILDOCK' },
     ],
-    provenLabel: '측정된 성과',
+    provenLabel: '주요 성과',
     ctaProjects: '프로젝트 보기',
   },
   about: {
