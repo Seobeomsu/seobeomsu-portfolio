@@ -11,7 +11,6 @@ import {
   MetricCells,
   MetricsHeading,
   StackChips,
-  StatusBadge,
   SubCopy,
 } from '@/components/sections/heroParts'
 import { SpaceBoundary, useSpaceMode } from '@/components/space/useSpaceMode'
@@ -101,11 +100,6 @@ function HeroView() {
         {/* 상단 주석 라인 */}
         <div className="reveal flex items-center justify-between font-mono text-[11px] text-muted mb-10 border-b border-line-2 pb-3" style={{ ['--d' as string]: '0s' }}>
           <AnnotationLine />
-        </div>
-
-        {/* 상태 배지 */}
-        <div className="reveal inline-flex items-center gap-2.5 font-mono text-[12px] mb-8" style={{ ['--d' as string]: '0.06s' }}>
-          <StatusBadge />
         </div>
 
         {/* 헤드라인 */}

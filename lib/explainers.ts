@@ -47,7 +47,7 @@ export const DELIVERY_TEXT: Record<DeliveryMode, { title: string; body: string }
   },
   direct: {
     title: 'S3 + CloudFront 직접 전달',
-    body: 'AI 결과물은 S3에 두고 CloudFront로 바로 전달, 서버는 데이터 처리만 → 파일 트래픽 약 80% 감소.',
+    body: 'AI 결과물은 S3에 두고 CloudFront로 바로 전달, 서버는 데이터 처리만 → 파일 트래픽 약 80% 감소(추정).',
   },
 }
 

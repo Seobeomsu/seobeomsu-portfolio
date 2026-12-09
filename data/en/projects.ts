@@ -14,7 +14,7 @@ export const allProjectsEn: Project[] = [
   {
     id: 'byeoldori',
     title: '⭐ Byeoldori',
-    subtitle: 'Stargazing education platform · Capstone project (team lead)',
+    subtitle: 'Stargazing education platform · Capstone project (team lead, 3 developers)',
     description:
       'A stargazing education service with an Android app (Kotlin, Jetpack Compose), a Kotlin Spring Boot server and a Next.js website. Built as a capstone project at Chungbuk National University, it is now deployed and running as a web service at byeoldori.com.',
     story:
@@ -37,7 +37,7 @@ export const allProjectsEn: Project[] = [
     story:
       'Performance degraded because the backend server handled every large image and video file itself. I diagnosed this as a traffic bottleneck combined with a server carrying too many responsibilities, then designed and built an architecture that separated file delivery from data processing: AI outputs were stored in S3 and served directly through CloudFront.',
     achievement:
-      'Cut file traffic by about 80% · Reduced AI model file access latency by 40% · Top Excellence Award (2026.03)',
+      'Cut file traffic by an estimated 80% · Reduced AI model file access latency by an estimated 40% · Top Excellence Award (2026.03)',
     stacks: ['Kotlin', 'Spring Boot', 'AWS S3', 'CloudFront', 'RAG/LLM', 'React'],
     githubUrl: 'https://github.com/AIVLE-08-14/raildock-server',
     type: 'team',

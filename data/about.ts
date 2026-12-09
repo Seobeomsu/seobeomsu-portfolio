@@ -19,8 +19,8 @@ export const aboutParagraphs: RichText[] = [
     '을 설계했고, 레일독 프로젝트에서는 ',
     { text: 'S3/CloudFront 아키텍처 재설계', em: 'strong' },
     '로 파일 트래픽을 ',
-    { text: '80%', em: 'amber' },
-    ' 줄였습니다.',
+    { text: '약 80%', em: 'amber' },
+    '(추정) 줄였습니다.',
   ],
   [
     '오케스트라 동아리(라인필하모닉)에서 배운 ',
@@ -38,5 +38,5 @@ export interface Strength {
 export const strengths: Strength[] = [
   { tag: 'DEFINE', title: '문제 정의 역량', desc: '사용자·서비스·시스템 레벨에서 문제를 다각도로 분석하고 본질을 파악합니다.' },
   { tag: 'DESIGN', title: '아키텍처 설계', desc: '확장성과 유지보수성을 고려한 구조 설계. 책임 분리 원칙을 실제 프로젝트에 적용합니다.' },
-  { tag: 'PROVE', title: '수치로 증명', desc: '트래픽 80% 감소, 게시글 업로드 3배 증가 등 측정 가능한 결과를 만들어냅니다.' },
+  { tag: 'PROVE', title: '결과로 확인', desc: '파일 트래픽 약 80% 감소(추정), 게시글 업로드 약 3배 증가처럼 실제로 무엇이 바뀌었는지 확인합니다.' },
 ]

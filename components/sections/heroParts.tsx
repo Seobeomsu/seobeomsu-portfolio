@@ -59,22 +59,6 @@ export function AnnotationLine({ still }: { still?: boolean }) {
   )
 }
 
-/** 상태 배지 안쪽 */
-export function StatusBadge({ still }: { still?: boolean }) {
-  return (
-    <>
-      <span className="inline-flex items-center gap-2 rounded-sm border border-signal/30 bg-signal/[0.07] px-2.5 py-1.5 text-signal">
-        <span className="relative flex w-1.5 h-1.5">
-          {!still && <span className="absolute inline-flex w-full h-full rounded-full bg-signal opacity-60 animate-ping" />}
-          <span className="relative inline-flex w-1.5 h-1.5 rounded-full bg-signal" />
-        </span>
-        OPEN TO WORK
-      </span>
-      <span className="text-muted">{useContent().ui.hero.status}</span>
-    </>
-  )
-}
-
 /** 헤드라인 위 한 줄 (01 — 문제를 구조로.) */
 export function Eyebrow() {
   return <>{useContent().ui.hero.tagline}</>

@@ -28,7 +28,7 @@ export const allProjects: Project[] = [
     // 역할·규모 표현은 사용자가 정리한 이력 자료 기준([이직 준비] 세션 전달).
     id: 'byeoldori',
     title: '⭐ 별도리 (Byeoldori)',
-    subtitle: '천체관측 교육 플랫폼 · 졸업작품(팀장)',
+    subtitle: '천체관측 교육 플랫폼 · 졸업작품(개발 3인, 팀장)',
     description:
       'Android(Kotlin·Compose) 앱, Kotlin Spring Boot 서버, Next.js 웹으로 구성된 천체관측 교육 서비스. 충북대학교 졸업작품으로 완성한 뒤 웹 서비스(byeoldori.com)로 배포해 운영 중.',
     story:
@@ -49,7 +49,7 @@ export const allProjects: Project[] = [
     subtitle: 'AI 기반 철도 시설물 유지보수 플랫폼 · KT 에이블스쿨 빅프로젝트 최우수상',
     description: '철도 시설물 결함 이미지·영상 분석 AI 플랫폼. 백엔드 리드로 AI 결과물 전달 구조와 챗봇 LLM API 연동을 맡음 (8주, 2026.01~02).',
     story: '대용량 이미지·영상 파일을 백엔드 서버가 모두 처리하는 구조에서 성능 저하가 발생했습니다. 이를 트래픽 병목과 책임 과다 문제로 정의하고, AI 결과물은 S3에 두고 CloudFront로 바로 전달하도록 파일 전송과 데이터 처리를 분리하는 구조를 설계·구축했습니다.',
-    achievement: '파일 트래픽 약 80% 감소 · AI 모델 파일 접근 지연 40% 단축 · 최우수상(2026.03)',
+    achievement: '파일 트래픽 약 80% 감소(추정) · AI 모델 파일 접근 지연 약 40% 단축(추정) · 최우수상(2026.03)',
     stacks: ['Kotlin', 'Spring Boot', 'AWS S3', 'CloudFront', 'RAG/LLM', 'React'],
     githubUrl: 'https://github.com/AIVLE-08-14/raildock-server',
     type: 'team',

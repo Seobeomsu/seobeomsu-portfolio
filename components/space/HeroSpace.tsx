@@ -16,7 +16,6 @@ import {
   MetricCells,
   MetricsHeading,
   StackChips,
-  StatusBadge,
   SubCopy,
 } from '@/components/sections/heroParts'
 import {
@@ -70,9 +69,6 @@ export default function HeroSpace({ onFail }: { onFail: (reason: string) => void
           <>
             <div className="flex items-center justify-between font-mono text-[11px] text-muted mb-8 border-b border-line-2 pb-3">
               <AnnotationLine still />
-            </div>
-            <div className="inline-flex items-center gap-2.5 font-mono text-[12px] mb-7">
-              <StatusBadge still />
             </div>
             <p className="font-mono text-[12px] tracking-[0.25em] text-amber mb-4"><Eyebrow /></p>
             <Headline still className="font-kr font-bold text-fg leading-[1.08] tracking-tight text-[58px]" />

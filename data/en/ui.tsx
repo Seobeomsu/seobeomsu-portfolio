@@ -25,7 +25,6 @@ export const uiEn: UiStrings = {
     languageLabel: 'Language',
   },
   hero: {
-    status: '// Backend developer · open to opportunities',
     tagline: '01 — From problems to structure.',
     headline: { line1: 'I define problems', before: 'and ', bracket: 'solve', after: ' them structurally' },
     subcopy: [
@@ -33,9 +32,9 @@ export const uiEn: UiStrings = {
       'I take a problem from user-centered definition all the way to system architecture.',
     ],
     metrics: [
-      { value: 80, prefix: '−', suffix: '%', label: 'File traffic', dir: 'S3/CloudFront redesign', ctx: 'RAILDOCK' },
+      { value: 80, prefix: '−', suffix: '%', label: 'File traffic (est.)', dir: 'S3/CloudFront redesign', ctx: 'RAILDOCK' },
       { value: 3, prefix: '×', suffix: '', label: 'Post uploads', dir: 'Anonymous posting', ctx: 'CLUB' },
-      { value: 40, prefix: '−', suffix: '%', label: 'AI file access latency', dir: 'Decoupled data access', ctx: 'RAILDOCK' },
+      { value: 40, prefix: '−', suffix: '%', label: 'AI file access latency (est.)', dir: 'Decoupled data access', ctx: 'RAILDOCK' },
     ],
     provenLabel: 'Measured results',
     ctaProjects: 'View projects',
@@ -48,13 +47,13 @@ export const uiEn: UiStrings = {
     ),
     paragraphs: [
       <>I graduated from Chungbuk National University with a double major in Astronomy &amp; Space Science and Software, and I have focused on <strong className="text-fg font-medium">backend development with Java and Spring Boot</strong>. I care about more than shipping features: I <strong className="text-signal font-medium">pin down the real problem first</strong>, then solve it structurally.</>,
-      <>For my capstone project, Byeoldori, I designed a <strong className="text-fg font-medium">JSON-driven execution engine</strong>. On Raildock, I cut file traffic by <strong className="text-amber font-medium">80%</strong> by <strong className="text-fg font-medium">redesigning the S3/CloudFront architecture</strong>.</>,
+      <>For my capstone project, Byeoldori, I designed a <strong className="text-fg font-medium">JSON-driven execution engine</strong>. On Raildock, I cut file traffic by an estimated <strong className="text-amber font-medium">80%</strong> by <strong className="text-fg font-medium">redesigning the S3/CloudFront architecture</strong>.</>,
       <>I bring the <strong className="text-fg font-medium">teamwork and sense of timing</strong> I learned in a student orchestra (Line Philharmonic) to how I collaborate on software.</>,
     ],
     strengths: [
       { tag: 'DEFINE', title: 'Problem definition', desc: 'I look at problems from the user, service and system levels to find what actually matters.' },
       { tag: 'DESIGN', title: 'Architecture design', desc: 'I design for scalability and maintainability, and apply separation of concerns in real projects.' },
-      { tag: 'PROVE', title: 'Proven with numbers', desc: 'I deliver measurable results, such as an 80% cut in file traffic and 3× more post uploads.' },
+      { tag: 'PROVE', title: 'Results that show', desc: 'I check what actually changed, such as an estimated 80% cut in file traffic and about 3× more post uploads.' },
     ],
   },
   skills: {

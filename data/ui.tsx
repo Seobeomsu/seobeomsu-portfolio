@@ -42,7 +42,6 @@ export interface UiStrings {
     languageLabel: string
   }
   hero: {
-    status: string
     tagline: string
     /** h1 두 줄. 둘째 줄은 before [bracket] after — 2D 히어로와 시안 B 3D 히어로(heroParts.tsx)가 같이 쓴다 */
     headline: { line1: string; before: string; bracket: string; after: string }
@@ -109,14 +108,13 @@ export const uiKo: UiStrings = {
     languageLabel: '언어',
   },
   hero: {
-    status: '// 백엔드 개발자 · 구직 중',
     tagline: '01 — 문제를 구조로.',
     headline: { line1: '문제를 정의하고', before: '구조로 ', bracket: '해결', after: '합니다' },
     subcopy: ['Java · Spring Boot 백엔드 개발자', '사용자 관점의 문제 정의부터 시스템 아키텍처 설계까지 직접 이어냅니다.'],
     metrics: [
-      { value: 80, prefix: '−', suffix: '%', label: '파일 트래픽', dir: 'S3/CloudFront 재설계', ctx: 'RAILDOCK' },
+      { value: 80, prefix: '−', suffix: '%', label: '파일 트래픽 (추정)', dir: 'S3/CloudFront 재설계', ctx: 'RAILDOCK' },
       { value: 3, prefix: '×', suffix: '', label: '게시글 업로드', dir: '익명 마스킹 도입', ctx: 'CLUB' },
-      { value: 40, prefix: '−', suffix: '%', label: 'AI 파일 접근 지연', dir: '데이터 접근 분리', ctx: 'RAILDOCK' },
+      { value: 40, prefix: '−', suffix: '%', label: 'AI 파일 접근 지연 (추정)', dir: '데이터 접근 분리', ctx: 'RAILDOCK' },
     ],
     provenLabel: '측정된 성과',
     ctaProjects: '프로젝트 보기',

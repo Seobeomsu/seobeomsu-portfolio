@@ -14,7 +14,6 @@ const allProse = [
   ...allProjectsEn.map(proseOf),
   ...experiencesEn.flatMap((e) => [e.title, e.organization, e.description]),
   uiEn.ownerName,
-  uiEn.hero.status,
   uiEn.hero.tagline,
   ...uiEn.hero.subcopy,
   ...uiEn.hero.metrics.flatMap((m) => [m.label, m.dir]),
@@ -51,7 +50,7 @@ describe('영어판 용어집 (docs/i18n-glossary.md)', () => {
   })
 
   it('졸업작품·팀장: 별도리 부제', () => {
-    expect(byId('byeoldori').subtitle).toContain('Capstone project (team lead)')
+    expect(byId('byeoldori').subtitle).toContain('Capstone project (team lead')
   })
 
   it('장기: 카드에서 처음 나올 때 "Janggi (Korean chess)"로 풀어 쓴다', () => {
