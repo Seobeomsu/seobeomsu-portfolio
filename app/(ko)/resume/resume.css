@@ -1,0 +1,365 @@
+/* ── 인쇄용 이력서 (/resume/) ─────────────────────────────
+   화면: 회색 바탕 위 A4 종이. 인쇄: 도구 막대를 숨기고 A4 두 쪽 이내로.
+   모든 선택자는 .resume-shell 아래로 묶어 다른 페이지에 새지 않게 한다. */
+
+@page {
+  size: A4;
+  margin: 12mm 14mm;
+}
+
+body:has(.resume-shell) {
+  background: #e6e8ec;
+  color: #16191f;
+}
+
+.resume-shell {
+  --r-ink: #16191f;
+  --r-dim: #4b5563;
+  --r-muted: #6b7280;
+  --r-line: #d6dae0;
+  --r-accent: #0b7f76; /* 사이트 틸(#3ee0d0)을 흰 종이에서 읽히게 어둡게 */
+  /* 글자색은 흰 종이·회색 바탕(#e6e8ec) 모두에서 4.5:1 이상 (WCAG AA). amber #9a5b12: 흰색 5.41:1 */
+  --r-amber: #9a5b12;
+  --r-accent-dark: #096b63; /* 흰색 6.37:1, 회색 바탕 5.20:1 */
+  min-height: 100vh;
+  padding: 16px 16px 48px;
+  font-family: var(--font-kr);
+  color: var(--r-ink);
+}
+
+.resume-toolbar {
+  max-width: 210mm;
+  margin: 0 auto 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+.resume-back {
+  color: var(--r-dim);
+  text-decoration: none;
+}
+.resume-back:hover {
+  color: var(--r-accent-dark); /* --r-accent는 회색 바탕에서 3.97:1이라 부족 */
+}
+.resume-hint {
+  margin-left: auto;
+  color: var(--r-dim); /* 회색 바탕 6.16:1 (--r-muted는 3.94:1) */
+  font-size: 11.5px;
+}
+.resume-print {
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: var(--r-accent);
+  border: 0;
+  border-radius: 3px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.resume-print:hover {
+  background: var(--r-accent-dark);
+}
+.resume-print:focus-visible,
+.resume-back:focus-visible {
+  outline: 2px solid var(--r-amber);
+  outline-offset: 2px;
+}
+
+/* ── 종이 ── */
+.resume {
+  box-sizing: border-box;
+  max-width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 13mm 14mm;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.08);
+  font-size: 9pt;
+  line-height: 1.48;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.resume a {
+  color: inherit;
+  text-decoration: none;
+}
+.resume strong {
+  font-weight: 600;
+  color: var(--r-ink);
+}
+
+.r-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--r-ink);
+}
+.r-name {
+  font-size: 22pt;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.r-role {
+  margin: 4px 0 0;
+  font-size: 11pt;
+  font-weight: 500;
+  color: var(--r-accent);
+}
+.r-tagline {
+  margin: 2px 0 0;
+  color: var(--r-dim);
+}
+.r-contact {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 8.6pt;
+  text-align: right;
+  color: var(--r-dim);
+}
+.r-key {
+  display: inline-block;
+  margin-right: 8px;
+  color: var(--r-muted);
+  font-size: 7.6pt;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.r-section {
+  margin-top: 12px;
+}
+.r-section h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 10.5pt;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--r-ink);
+  break-after: avoid;
+}
+.r-section h2::before {
+  content: '';
+  width: 3px;
+  height: 0.95em;
+  background: var(--r-amber);
+}
+.r-section h2::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--r-line);
+}
+
+.r-para {
+  margin: 0 0 4px;
+  color: var(--r-dim);
+}
+.r-strengths {
+  margin: 6px 0 0;
+  padding-left: 1.1em;
+  color: var(--r-dim);
+}
+.r-strengths li {
+  margin: 1px 0;
+}
+
+.r-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.r-timeline li {
+  display: grid;
+  grid-template-columns: 34mm 1fr;
+  gap: 8px;
+  padding: 3px 0;
+  break-inside: avoid;
+}
+.r-period {
+  font-family: var(--font-mono);
+  font-size: 8.4pt;
+  color: var(--r-accent);
+  padding-top: 1px;
+}
+
+.r-item-title {
+  margin: 0;
+  font-size: 10pt;
+  font-weight: 600;
+  color: var(--r-ink);
+}
+.r-meta {
+  margin: 0;
+  font-size: 8.6pt;
+  color: var(--r-muted);
+}
+.r-desc {
+  margin: 2px 0 0;
+  color: var(--r-dim);
+}
+
+.r-skills {
+  margin: 0;
+}
+.r-skills > div {
+  display: grid;
+  grid-template-columns: 34mm 1fr;
+  gap: 8px;
+  padding: 1.5px 0;
+}
+.r-skills dt {
+  font-family: var(--font-mono);
+  font-size: 8.4pt;
+  color: var(--r-accent);
+  padding-top: 1px;
+}
+.r-skills dd {
+  margin: 0;
+  color: var(--r-dim);
+}
+
+.r-project {
+  padding: 5px 0 6px;
+  border-top: 1px solid var(--r-line);
+  break-inside: avoid;
+}
+.r-section h2 + .r-project {
+  border-top: 0;
+  padding-top: 2px;
+}
+.r-project-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+.r-tag {
+  font-family: var(--font-mono);
+  font-size: 7.6pt;
+  color: var(--r-accent);
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  padding: 0 4px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.r-label {
+  display: inline-block;
+  margin-right: 6px;
+  font-size: 7.8pt;
+  font-weight: 600;
+  color: var(--r-amber);
+}
+.r-stack {
+  margin: 2px 0 0;
+  font-size: 8.6pt;
+  color: var(--r-muted);
+}
+.r-links {
+  margin-left: 10px;
+  font-family: var(--font-mono);
+  font-size: 8pt;
+  color: var(--r-accent);
+}
+
+/* ── 좁은 화면: 종이를 화면 폭에 맞춘다 ── */
+@media screen and (max-width: 640px) {
+  .resume-shell {
+    padding: 12px 0 32px;
+  }
+  .resume-toolbar {
+    padding: 0 16px;
+    flex-wrap: wrap;
+  }
+  .resume-hint {
+    display: none;
+  }
+  .resume-print {
+    margin-left: auto;
+  }
+  .resume {
+    min-height: 0;
+    padding: 20px 16px;
+    font-size: 13px;
+  }
+  .r-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .r-contact {
+    text-align: left;
+  }
+  .r-timeline li,
+  .r-skills > div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+/* ── 인쇄 ──
+   A4 두 쪽 이내 (현재 data 기준). 확인 방법: docs/resume-print-check.md
+   __tests__/app/resume-print.test.ts가 아래 규칙이 있는지 확인한다. */
+@media print {
+  body:has(.resume-shell) {
+    background: #fff;
+    color: #000;
+  }
+  /* 흰 종이에 검은 글자: 틸·앰버 강조색도 검정으로 (흑백 프린터·복사에서 흐려지지 않게) */
+  .resume-shell {
+    --r-ink: #000;
+    --r-dim: #000;
+    --r-muted: #333;
+    --r-line: #999;
+    --r-accent: #000;
+    --r-accent-dark: #000;
+    --r-amber: #000;
+    min-height: 0;
+    padding: 0;
+    background: #fff;
+    color: #000;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .resume-toolbar {
+    display: none !important;
+  }
+  .resume {
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    color: #000;
+    box-shadow: none;
+  }
+  /* 항목이 두 쪽에 걸쳐 잘리지 않게 (page-break-*는 옛 엔진용) */
+  .r-header,
+  .r-strengths li,
+  .r-timeline li,
+  .r-skills > div,
+  .r-project {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .r-section h2 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  /* 바깥 링크는 종이에서 누를 수 없으니 글자 뒤에 주소를 적는다.
+     글자가 이미 주소인 링크(.r-url — 연락처의 GitHub·포트폴리오)는 두 번 적지 않게 뺀다. */
+  .resume a[href^='http']:not(.r-url)::after {
+    content: ' (' attr(href) ')';
+    font-size: 0.92em;
+    overflow-wrap: anywhere;
+  }
+}

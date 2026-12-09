@@ -26,7 +26,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24 # ci.yml과 같게
           cache: npm
 
       - name: Setup Pages
@@ -37,6 +37,9 @@ jobs:
 
       - name: Build (static export)
         run: npm run build
+        env:
+          # 영어판(/en/) 공개 — 사용자 승인 2026-12-09
+          NEXT_PUBLIC_ENABLE_EN: '1'
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

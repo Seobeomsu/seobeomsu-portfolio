@@ -92,6 +92,18 @@ export function rotationY(rad: number): Mat4 {
   return m
 }
 
+/** X축 회전 (양수면 위쪽이 화면 쪽으로 — 오른손 좌표계) */
+export function rotationX(rad: number): Mat4 {
+  const c = Math.cos(rad)
+  const s = Math.sin(rad)
+  const m = identity()
+  m[5] = c
+  m[6] = s
+  m[9] = -s
+  m[10] = c
+  return m
+}
+
 /** 클립 좌표 → 캔버스 CSS px (원점 왼쪽 위, y는 아래로) */
 export function viewport(cssW: number, cssH: number): Mat4 {
   const m = identity()

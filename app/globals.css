@@ -9,12 +9,28 @@
   --color-line-2: #223142;     /* 주요 라인/보더 */
   --color-fg: #e7edf3;         /* 본문 */
   --color-fg-dim: #9fb0c0;     /* 보조 */
-  --color-muted: #5b6b7c;      /* 뮤트/주석 */
+  --color-muted: #7a8a9b;      /* 뮤트/주석 — ink·ink-2 위 대비 4.5:1 이상 (WCAG AA) */
   --color-signal: #3ee0d0;     /* 시그널: 구조/인터랙션 (틸-시안) */
   --color-amber: #ffb64d;      /* 데이터: 수치/성과 (앰버) */
 
   --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
   --font-kr: var(--font-plex-kr), var(--font-plex-mono), sans-serif;
+}
+
+/* ── 밝은 테마 (NEXT_PUBLIC_ENABLE_THEME=1 빌드에서만 data-theme이 붙는다 — lib/theme.ts) ──
+   같은 토큰을 밝은 값으로 바꾼다. 어두운 테마는 위 @theme 값 그대로(지금 모습).
+   글자 토큰(fg·fg-dim·muted·signal·amber)은 ink·ink-2 위 대비 4.5:1 이상 — __tests__/lib/theme.test.ts가 이 파일을 읽어 잰다. */
+:root[data-theme="light"] {
+  --color-ink: #f4f6f8;
+  --color-ink-2: #ffffff;
+  --color-line: #dfe5eb;
+  --color-line-2: #c5cfd9;
+  --color-fg: #0e1620;
+  --color-fg-dim: #38475a;
+  --color-muted: #55657a;
+  --color-signal: #08645d;
+  --color-amber: #8a5000;
+  color-scheme: light;
 }
 
 html {
@@ -79,8 +95,16 @@ body {
 }
 .cursor-blink { animation: blink 1.05s steps(1) infinite; }
 
+/* 시안 A: 2D 카드에서 맛보기 ↔ 카드 내용이 바뀔 때 (3D 회랑은 이 대신 WebGL로 카드를 뒤집는다 — 텍스처를 프레임마다 다시 올리지 않게) */
+@keyframes demo-swap {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+.demo-swap { animation: demo-swap 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
 @media (prefers-reduced-motion: reduce) {
   .reveal { animation: none; }
+  .demo-swap { animation: none; }
   .cursor-blink { animation: none; }
   html { scroll-behavior: auto; }
 }

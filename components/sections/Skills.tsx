@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import { motion, useInView } from 'framer-motion'
 import { skillGroups } from '@/data/skills'
 import SectionHeader from '@/components/ui/SectionHeader'
+import { useContent } from '@/lib/locale'
 
 const GROUP_CODE: Record<string, string> = {
   'Backend (Main)': 'core',
@@ -14,12 +15,13 @@ const GROUP_CODE: Record<string, string> = {
 export default function Skills() {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-100px' })
+  const { ui } = useContent()
 
   return (
     <section id="skills" ref={ref} className="relative py-24 px-6 sm:px-10 lg:px-20 bg-ink-2 border-t border-line">
       <div className="max-w-6xl mx-auto">
         <SectionHeader index="02" en="STACK" right={`${skillGroups.length} modules`}>
-          기술 <span className="text-signal">스택</span>
+          {ui.skills.heading}
         </SectionHeader>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
