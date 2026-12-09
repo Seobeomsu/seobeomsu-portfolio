@@ -13,6 +13,9 @@ permissions:
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
+    env:
+      # 배포(deploy.yml)와 같은 설정으로 빌드·점검한다: 영어판 공개
+      NEXT_PUBLIC_ENABLE_EN: '1'
     steps:
       - uses: actions/checkout@v4
 
